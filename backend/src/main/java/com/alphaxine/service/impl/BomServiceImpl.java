@@ -1,0 +1,309 @@
+package com.alphaxine.service.impl;
+
+import com.alphaxine.service.BomService;
+import com.alphaxine.dto.BOMChangeRequestDTO;
+import com.alphaxine.dto.PartDTO;
+import com.alphaxine.dto.MaterialDTO;
+import com.alphaxine.dto.UsageDTO;
+import com.alphaxine.dto.BOMComponentDTO;
+import com.alphaxine.model.*;
+import com.alphaxine.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+public class BomServiceImpl implements BomService {
+
+    @Autowired
+    private BOMChangeRequestRepository bomChangeRequestRepository;
+
+    @Autowired
+    private BOMComponentRepository bomComponentRepository;
+
+    @Autowired
+    private PartRepository partRepository;
+
+    @Autowired
+    private MaterialRepository materialRepository;
+
+    @Autowired
+    private UsageRepository usageRepository;
+
+    @Override
+    public BOMChangeRequestDTO createBom(BOMChangeRequestDTO bomDTO) {
+        BOMChangeRequest bomChangeRequest = new BOMChangeRequest();
+        
+        // Generate request ID
+        String requestId = generateRequestId();
+        bomChangeRequest.setRequestId(requestId);
+        
+        bomChangeRequest.setDescription(bomDTO.getDescription());
+        bomChangeRequest.setType(bomDTO.getType());
+        bomChangeRequest.setDueDate(bomDTO.getDueDate());
+        bomChangeRequest.setPriority(bomDTO.getPriority());
+        bomChangeRequest.setReason(bomDTO.getReason());
+        bomChangeRequest.setChangeExplanation(bomDTO.getChangeExplanation());
+        
+        if (bomDTO.getPartId() != null) {
+            Part part = partRepository.findById(bomDTO.getPartId()).orElse(null);
+            bomChangeRequest.setPart(part);
+        }
+        
+        if (bomDTO.getUsageId() != null) {
+            Usage usage = usageRepository.findById(bomDTO.getUsageId()).orElse(null);
+            bomChangeRequest.setUsage(usage);
+        }
+        
+        if (bomDTO.getMaterialId() != null) {
+            Material material = materialRepository.findById(bomDTO.getMaterialId()).orElse(null);
+            bomChangeRequest.setMaterial(material);
+        }
+        
+        // Save BOM Change Request first
+        BOMChangeRequest saved = bomChangeRequestRepository.save(bomChangeRequest);
+        
+        // Save components if any
+        if (bomDTO.getComponents() != null && !bomDTO.getComponents().isEmpty()) {
+            List<BOMComponent> components = bomDTO.getComponents().stream().map(compDTO -> {
+                BOMComponent component = new BOMComponent();
+                component.setBomChangeRequest(saved);
+                component.setComponentNumber(compDTO.getComponentNumber());
+                component.setDescription(compDTO.getDescription());
+                component.setQuantity(compDTO.getQuantity());
+                component.setUnitOfMeasure(compDTO.getUnitOfMeasure());
+                return component;
+            }).collect(Collectors.toList());
+            
+            bomComponentRepository.saveAll(components);
+            saved.setComponents(components);
+        }
+        
+        return convertToDTO(saved);
+    }
+
+    @Override
+    public BOMChangeRequestDTO getBomById(Long id) {
+        return bomChangeRequestRepository.findById(id)
+                .map(this::convertToDTO)
+                .orElse(null);
+    }
+
+    @Override
+    public BOMChangeRequestDTO getBomByRequestId(String requestId) {
+        return bomChangeRequestRepository.findByRequestId(requestId)
+                .map(this::convertToDTO)
+                .orElse(null);
+    }
+
+    @Override
+    public List<BOMChangeRequestDTO> getBomList() {
+        return bomChangeRequestRepository.findAll().stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public BOMChangeRequestDTO updateStatus(Long id, String status) {
+        BOMChangeRequest bom = bomChangeRequestRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("BOM not found with id: " + id));
+        bom.setStatus(status);
+        BOMChangeRequest updated = bomChangeRequestRepository.save(bom);
+        return convertToDTO(updated);
+    }
+
+    @Override
+    public BOMChangeRequestDTO updateStatusByRequestId(String requestId, String status) {
+        BOMChangeRequest bom = bomChangeRequestRepository.findByRequestId(requestId)
+                .orElseThrow(() -> new RuntimeException("BOM not found with requestId: " + requestId));
+        bom.setStatus(status);
+        BOMChangeRequest updated = bomChangeRequestRepository.save(bom);
+        return convertToDTO(updated);
+    }
+
+    @Override
+    public List<BOMChangeRequestDTO> getApprovedBoms() {
+        return bomChangeRequestRepository.findByStatus("APPROVED").stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<String, Object> uploadBom(Map<String, Object> bomData) {
+        return new HashMap<>();
+    }
+
+    @Override
+    public Map<String, Object> getMyChangeRequests() {
+        return new HashMap<>();
+    }
+
+    @Override
+    public List<PartDTO> getAllParts() {
+        return partRepository.findByIsActiveTrue().stream()
+                .map(part -> new PartDTO(part.getId(), part.getPartNumber(), part.getPartName(), part.getDescription()))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public PartDTO savePart(PartDTO partDTO) {
+        Part part = new Part();
+        part.setPartNumber(partDTO.getPartNumber());
+        part.setPartName(partDTO.getPartName());
+        part.setDescription(partDTO.getDescription());
+        part.setIsActive(true);
+        
+        Part saved = partRepository.save(part);
+        return new PartDTO(saved.getId(), saved.getPartNumber(), saved.getPartName(), saved.getDescription());
+    }
+
+    @Override
+    public PartDTO updatePart(Long id, PartDTO partDTO) {
+        Part part = partRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Part not found with id: " + id));
+        
+        part.setPartNumber(partDTO.getPartNumber());
+        part.setPartName(partDTO.getPartName());
+        part.setDescription(partDTO.getDescription());
+        
+        Part updated = partRepository.save(part);
+        return new PartDTO(updated.getId(), updated.getPartNumber(), updated.getPartName(), updated.getDescription());
+    }
+
+    @Override
+    public List<MaterialDTO> getAllMaterials() {
+        return materialRepository.findByIsActiveTrue().stream()
+                .map(material -> new MaterialDTO(
+                        material.getId(),
+                        material.getMaterialCode(),
+                        material.getMaterialName(),
+                        material.getDescription(),
+                        material.getMaterialType() != null ? material.getMaterialType().getId() : null,
+                        material.getMaterialType() != null ? material.getMaterialType().getTypeName() : null,
+                        material.getMaterialGroup() != null ? material.getMaterialGroup().getId() : null,
+                        material.getMaterialGroup() != null ? material.getMaterialGroup().getGroupName() : null,
+                        material.getUnitOfMeasure() != null ? material.getUnitOfMeasure().getId() : null,
+                        material.getUnitOfMeasure() != null ? material.getUnitOfMeasure().getUomName() : null,
+                        material.getIsActive()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<MaterialDTO> searchMaterials(String query) {
+        List<Material> results = materialRepository.findByMaterialNameContainingIgnoreCaseAndIsActiveTrue(query);
+        if (results.isEmpty()) {
+            results = materialRepository.findByMaterialCodeContainingIgnoreCaseAndIsActiveTrue(query);
+        }
+        return results.stream()
+                .map(material -> new MaterialDTO(
+                        material.getId(),
+                        material.getMaterialCode(),
+                        material.getMaterialName(),
+                        material.getDescription(),
+                        material.getMaterialType() != null ? material.getMaterialType().getId() : null,
+                        material.getMaterialType() != null ? material.getMaterialType().getTypeName() : null,
+                        material.getMaterialGroup() != null ? material.getMaterialGroup().getId() : null,
+                        material.getMaterialGroup() != null ? material.getMaterialGroup().getGroupName() : null,
+                        material.getUnitOfMeasure() != null ? material.getUnitOfMeasure().getId() : null,
+                        material.getUnitOfMeasure() != null ? material.getUnitOfMeasure().getUomName() : null,
+                        material.getIsActive()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<UsageDTO> getAllUsages() {
+        return usageRepository.findByIsActiveTrue().stream()
+                .map(usage -> new UsageDTO(usage.getId(), usage.getUsageCode(), usage.getUsageName(), usage.getDescription()))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public UsageDTO saveUsage(UsageDTO usageDTO) {
+        Usage usage = new Usage();
+        usage.setUsageCode(usageDTO.getUsageCode());
+        usage.setUsageName(usageDTO.getUsageName());
+        usage.setDescription(usageDTO.getDescription());
+        usage.setIsActive(true);
+        
+        Usage saved = usageRepository.save(usage);
+        return new UsageDTO(saved.getId(), saved.getUsageCode(), saved.getUsageName(), saved.getDescription());
+    }
+
+    @Override
+    public UsageDTO updateUsage(Long id, UsageDTO usageDTO) {
+        Usage usage = usageRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Usage not found with id: " + id));
+        
+        usage.setUsageCode(usageDTO.getUsageCode());
+        usage.setUsageName(usageDTO.getUsageName());
+        usage.setDescription(usageDTO.getDescription());
+        
+        Usage updated = usageRepository.save(usage);
+        return new UsageDTO(updated.getId(), updated.getUsageCode(), updated.getUsageName(), updated.getDescription());
+    }
+
+    // Helper methods
+    private String generateRequestId() {
+        long count = bomChangeRequestRepository.count();
+        return "BOM-" + (System.currentTimeMillis() % 100000);
+    }
+
+    private BOMChangeRequestDTO convertToDTO(BOMChangeRequest bom) {
+        if (bom == null) return null;
+        BOMChangeRequestDTO dto = new BOMChangeRequestDTO();
+        dto.setId(bom.getId());
+        dto.setRequestId(bom.getRequestId());
+        dto.setDescription(bom.getDescription());
+        dto.setType(bom.getType());
+        dto.setDueDate(bom.getDueDate());
+        dto.setPriority(bom.getPriority());
+        dto.setReason(bom.getReason());
+        
+        if (bom.getPart() != null) {
+            dto.setPartId(bom.getPart().getId());
+            dto.setPartName(bom.getPart().getPartName());
+        }
+        
+        if (bom.getUsage() != null) {
+            dto.setUsageId(bom.getUsage().getId());
+            dto.setUsageName(bom.getUsage().getUsageName());
+        }
+        
+        if (bom.getMaterial() != null) {
+            dto.setMaterialId(bom.getMaterial().getId());
+            dto.setMaterialName(bom.getMaterial().getMaterialName());
+        }
+        
+        dto.setChangeExplanation(bom.getChangeExplanation());
+        dto.setStatus(bom.getStatus());
+        
+        if (bom.getComponents() != null) {
+            List<BOMComponentDTO> componentDTOs = bom.getComponents().stream()
+                    .map(comp -> {
+                        BOMComponentDTO cDto = new BOMComponentDTO();
+                        cDto.setId(comp.getId());
+                        cDto.setComponentNumber(comp.getComponentNumber());
+                        cDto.setDescription(comp.getDescription());
+                        cDto.setQuantity(comp.getQuantity());
+                        cDto.setUnitOfMeasure(comp.getUnitOfMeasure());
+                        return cDto;
+                    })
+                    .collect(Collectors.toList());
+            dto.setComponents(componentDTOs);
+        } else {
+            dto.setComponents(new ArrayList<>());
+        }
+        
+        return dto;
+    }
+}
+

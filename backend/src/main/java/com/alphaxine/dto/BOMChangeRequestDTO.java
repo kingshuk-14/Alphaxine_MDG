@@ -1,0 +1,166 @@
+package com.alphaxine.dto;
+
+import java.util.List;
+
+public class BOMChangeRequestDTO {
+    private Long id;
+    private String requestId;
+    private String description;
+    private String type;
+    private String dueDate;
+    private String priority;
+    private String reason;
+    private Long partId;
+    private String partName;
+    private Long usageId;
+    private String usageName;
+    private Long materialId;
+    private String materialName;
+    private String changeExplanation;
+    private String status;
+    private List<BOMComponentDTO> components;
+
+    // Constructors
+    public BOMChangeRequestDTO() {}
+
+    public BOMChangeRequestDTO(Long id, String requestId, String description, String type, 
+                               String dueDate, String priority, String reason, String status) {
+        this.id = id;
+        this.requestId = requestId;
+        this.description = description;
+        this.type = type;
+        this.dueDate = dueDate;
+        this.priority = priority;
+        this.reason = reason;
+        this.status = status;
+    }
+
+    // Getters and Setters
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(String requestId) {
+        this.requestId = requestId;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public String getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(String dueDate) {
+        this.dueDate = dueDate;
+    }
+
+    public String getPriority() {
+        return priority;
+    }
+
+    public void setPriority(String priority) {
+        this.priority = priority;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public void setReason(String reason) {
+        this.reason = reason;
+    }
+
+    public Long getPartId() {
+        return partId;
+    }
+
+    public void setPartId(Long partId) {
+        this.partId = partId;
+    }
+
+    public String getPartName() {
+        return partName;
+    }
+
+    public void setPartName(String partName) {
+        this.partName = partName;
+    }
+
+    public Long getUsageId() {
+        return usageId;
+    }
+
+    public void setUsageId(Long usageId) {
+        this.usageId = usageId;
+    }
+
+    public String getUsageName() {
+        return usageName;
+    }
+
+    public void setUsageName(String usageName) {
+        this.usageName = usageName;
+    }
+
+    public Long getMaterialId() {
+        return materialId;
+    }
+
+    public void setMaterialId(Long materialId) {
+        this.materialId = materialId;
+    }
+
+    public String getMaterialName() {
+        return materialName;
+    }
+
+    public void setMaterialName(String materialName) {
+        this.materialName = materialName;
+    }
+
+    public String getChangeExplanation() {
+        return changeExplanation;
+    }
+
+    public void setChangeExplanation(String changeExplanation) {
+        this.changeExplanation = changeExplanation;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public List<BOMComponentDTO> getComponents() {
+        return components;
+    }
+
+    public void setComponents(List<BOMComponentDTO> components) {
+        this.components = components;
+    }
+}

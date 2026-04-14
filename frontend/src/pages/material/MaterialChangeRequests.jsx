@@ -1,0 +1,274 @@
+import React, { useState, useEffect } from 'react'
+import { materialAPI } from '../../utils/materialAPI'
+import { X, Check, AlertTriangle, Clock } from 'lucide-react'
+
+export default function MaterialChangeRequests() {
+  const [requests, setRequests] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [selectedRequest, setSelectedRequest] = useState(null)
+  const [showModal, setShowModal] = useState(false)
+
+  const loadRequests = async () => {
+    try {
+      setLoading(true)
+      const response = await materialAPI.getAllMaterialChangeRequests()
+      if (response.success) {
+        setRequests(response.data)
+      } else {
+        setError(response.message)
+      }
+    } catch (err) {
+      console.error('Error loading requests:', err)
+      setError('Failed to load change requests')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadRequests()
+  }, [])
+
+  const handleView = (request) => {
+    setSelectedRequest(request)
+    setShowModal(true)
+  }
+
+  const handleApprove = async (requestId) => {
+    if (!confirm('Are you sure you want to approve this request?')) return
+    try {
+      const response = await materialAPI.approveMaterialRequest(requestId)
+      if (response.success) {
+        alert('Request approved successfully')
+        setShowModal(false)
+        loadRequests()
+      }
+    } catch (err) {
+      alert('Error: ' + err.message)
+    }
+  }
+
+  const handleReject = async (requestId) => {
+    const reason = prompt('Please enter rejection reason (optional):')
+    if (reason === null) return // Cancelled
+    
+    try {
+      const response = await materialAPI.rejectMaterialRequest(requestId)
+      if (response.success) {
+        alert('Request rejected successfully')
+        setShowModal(false)
+        loadRequests()
+      }
+    } catch (err) {
+      alert('Error: ' + err.message)
+    }
+  }
+
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case 'APPROVED':
+        return <span className="px-2 py-1 text-xs font-semibold text-green-800 bg-green-100 rounded-full flex items-center gap-1 w-fit"><Check size={12}/> Approved</span>
+      case 'REJECTED':
+        return <span className="px-2 py-1 text-xs font-semibold text-red-800 bg-red-100 rounded-full flex items-center gap-1 w-fit"><X size={12}/> Rejected</span>
+      default:
+        return <span className="px-2 py-1 text-xs font-semibold text-yellow-800 bg-yellow-100 rounded-full flex items-center gap-1 w-fit"><Clock size={12}/> {status}</span>
+    }
+  }
+
+  return (
+    <div className="p-8">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold">Material Change Requests</h1>
+        <button 
+          onClick={loadRequests}
+          className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition"
+        >
+          Refresh
+        </button>
+      </div>
+
+      <div className="bg-white rounded-lg shadow overflow-hidden">
+        {loading ? (
+          <div className="p-12 text-center text-gray-500">Loading requests...</div>
+        ) : error ? (
+          <div className="p-12 text-center text-red-500">{error}</div>
+        ) : requests.length === 0 ? (
+          <div className="p-12 text-center text-gray-500">No change requests found</div>
+        ) : (
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request ID</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Material Name</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200 text-sm">
+              {requests.map((request) => (
+                <tr key={request.id}>
+                  <td className="px-6 py-4 whitespace-nowrap font-medium text-indigo-600 font-mono">{request.requestId}</td>
+                  <td className="px-6 py-4">
+                    <div className="font-semibold text-gray-900">{request.materialName}</div>
+                    <div className="text-gray-500 text-xs">{request.materialNumber}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-gray-600">{request.materialTypeName}</td>
+                  <td className="px-6 py-4">{getStatusBadge(request.status)}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-center space-x-2">
+                    <button 
+                      onClick={() => handleView(request)}
+                      className="px-3 py-1 border border-indigo-600 text-indigo-600 rounded hover:bg-indigo-50 transition text-xs font-medium"
+                    >
+                      View Details
+                    </button>
+                    {request.status === 'SUBMITTED' && (
+                      <>
+                        <button
+                          onClick={() => handleApprove(request.requestId)}
+                          className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition text-xs font-medium"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => handleReject(request.requestId)}
+                          className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition text-xs font-medium"
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* Details Modal */}
+      {showModal && selectedRequest && (
+        <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div className="fixed inset-0 transition-opacity" aria-hidden="true" onClick={() => setShowModal(false)}>
+              <div className="absolute inset-0 bg-gray-900 opacity-75"></div>
+            </div>
+
+            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div className="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+              <div className="bg-white px-8 pt-6 pb-6">
+                <div className="flex justify-between items-start mb-6 border-b border-gray-100 pb-4">
+                  <div>
+                    <h3 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                       Request Details
+                    </h3>
+                    <p className="text-gray-500 font-mono text-sm mt-1">{selectedRequest.requestId}</p>
+                  </div>
+                  <button 
+                    onClick={() => setShowModal(false)}
+                    className="text-gray-400 hover:text-gray-600 p-1 hover:bg-gray-100 rounded-full transition"
+                  >
+                    <X size={24} />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* Left Column: Core Info */}
+                  <div className="space-y-6">
+                    <section>
+                      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Basic Information</h4>
+                      <div className="bg-gray-50 rounded-lg p-4 space-y-3">
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Material Name</p>
+                          <p className="font-semibold text-gray-900">{selectedRequest.materialName}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Material Code</p>
+                          <p className="font-semibold text-gray-900">{selectedRequest.materialNumber}</p>
+                        </div>
+                        <div className="flex justify-between border-t border-gray-200 mt-2 pt-2">
+                          <div>
+                            <p className="text-xs text-gray-500 mb-1">Type</p>
+                            <p className="text-sm font-medium">{selectedRequest.materialTypeName}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-gray-500 mb-1">Status</p>
+                            {getStatusBadge(selectedRequest.status)}
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section>
+                      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Classification</h4>
+                      <div className="bg-gray-50 rounded-lg p-4 space-y-3">
+                        <div className="flex justify-between">
+                          <p className="text-sm text-gray-600">Material Group</p>
+                          <p className="text-sm font-semibold">{selectedRequest.materialGroupName}</p>
+                        </div>
+                        <div className="flex justify-between border-t border-gray-200 pt-2">
+                          <p className="text-sm text-gray-600">Base UOM</p>
+                          <p className="text-sm font-semibold">{selectedRequest.unitOfMeasureName}</p>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+
+                  {/* Right Column: Descriptions */}
+                  <div className="space-y-6">
+                    <section>
+                      <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Narrative</h4>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-xs text-gray-500 mb-2">Description</p>
+                          <div className="bg-indigo-50/50 rounded-lg p-3 text-sm text-gray-700 italic border-l-4 border-indigo-200">
+                             "{selectedRequest.description || 'No description provided'}"
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-2">Reason for Change</p>
+                          <div className="bg-orange-50/50 rounded-lg p-3 text-sm text-gray-700 border-l-4 border-orange-200 flex gap-2">
+                            <AlertTriangle size={16} className="text-orange-400 shrink-0 mt-0.5" />
+                            <span>{selectedRequest.reasonForChange || 'No reason provided'}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Footer Actions */}
+              <div className="bg-gray-50 px-8 py-4 flex justify-end gap-3 border-t border-gray-100">
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="px-6 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-100 transition"
+                >
+                  Close
+                </button>
+                {selectedRequest.status === 'SUBMITTED' && (
+                  <>
+                    <button
+                      onClick={() => handleReject(selectedRequest.requestId)}
+                      className="px-6 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition"
+                    >
+                      Reject Request
+                    </button>
+                    <button
+                      onClick={() => handleApprove(selectedRequest.requestId)}
+                      className="px-6 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition shadow-sm"
+                    >
+                      Approve & Create Master
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

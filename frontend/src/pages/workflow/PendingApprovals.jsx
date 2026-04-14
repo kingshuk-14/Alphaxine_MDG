@@ -1,0 +1,683 @@
+import React, { useState, useEffect } from 'react'
+import { workflowAPI } from '../../utils/workflowAPI'
+import { materialAPI } from '../../utils/materialAPI'
+import { bomAPI } from '../../utils/bomAPI'
+import { vendorAPI } from '../../utils/vendorAPI'
+import { Eye, CheckCircle, XCircle, Clock, AlertCircle, X, FileText } from 'lucide-react'
+
+// Modal Component for Request Details
+const PendingDetailModal = ({ isOpen, onClose, request }) => {
+  if (!isOpen || !request) return null
+
+  const isMaterialRequest = request.type === 'MATERIAL'
+  const isBOMRequest = request.type === 'BOM'
+  const isVendorRequest = request.type === 'VENDOR'
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
+        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gradient-to-r from-indigo-50 to-blue-50 sticky top-0 z-10">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                isMaterialRequest ? 'bg-purple-200 text-purple-800' : 
+                isBOMRequest ? 'bg-blue-200 text-blue-800' :
+                'bg-orange-200 text-orange-800'
+              }`}>
+                {request.type}
+              </span>
+              <h3 className="text-xl font-bold text-gray-800">{request.requestId || request.vendorNumber}</h3>
+            </div>
+            <p className="text-sm text-gray-500 mt-1">{isVendorRequest ? request.vendorName : (request.materialName || request.partName)}</p>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
+            <X size={20} className="text-gray-500" />
+          </button>
+        </div>
+        
+        <div className="p-6 overflow-y-auto flex-1">
+          {isMaterialRequest ? (
+            <>
+              <div className="grid grid-cols-3 gap-4 mb-8">
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Status</span>
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.status === 'APPROVED' ? 'bg-green-50 text-green-700 border-green-200' :
+                    request.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+                    'bg-yellow-50 text-yellow-700 border-yellow-200'
+                  }`}>
+                    <Clock size={12} /> {request.status}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Material Number</span>
+                  <span className="text-sm font-mono font-semibold text-indigo-600">{request.materialNumber}</span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Material Type</span>
+                  <span className="text-sm font-medium text-gray-700">{request.materialTypeName || 'N/A'}</span>
+                </div>
+              </div>
+              <div className="space-y-6">
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Material Details</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Material Name</label>
+                      <p className="text-sm font-medium text-gray-900">{request.materialName}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Material Group</label>
+                      <p className="text-sm font-medium text-gray-700">{request.materialGroupName || 'N/A'}</p>
+                    </div>
+                  </div>
+                </section>
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Description</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                    <p className="text-sm text-gray-700">{request.description || 'No description provided'}</p>
+                  </div>
+                </section>
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Reason for Change</h4>
+                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                    <p className="text-sm text-yellow-900">{request.reasonForChange || 'No reason provided'}</p>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : isBOMRequest ? (
+            <>
+              <div className="grid grid-cols-3 gap-4 mb-8">
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Status</span>
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.status === 'APPROVED' ? 'bg-green-50 text-green-700 border-green-200' :
+                    request.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+                    'bg-yellow-50 text-yellow-700 border-yellow-200'
+                  }`}>
+                    <Clock size={12} /> {request.status}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Priority</span>
+                  <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.priority === 'HIGH' ? 'bg-red-50 text-red-700 border-red-200' :
+                    request.priority === 'MEDIUM' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
+                    'bg-blue-50 text-blue-700 border-blue-200'
+                  }`}>
+                    {request.priority || 'LOW'}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Due Date</span>
+                  <span className="text-sm font-medium text-gray-700">{request.dueDate || 'N/A'}</span>
+                </div>
+              </div>
+              <div className="space-y-6">
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Material Information</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Part</label>
+                      <p className="text-sm font-medium">{request.partName || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Material</label>
+                      <p className="text-sm font-medium">{request.materialName || 'N/A'}</p>
+                    </div>
+                  </div>
+                </section>
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Change Information</h4>
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                      <label className="text-xs text-gray-500 font-semibold block mb-1">Reason</label>
+                      <p className="text-sm text-gray-700 italic">"{request.reason || 'No reason provided'}"</p>
+                    </div>
+                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                      <label className="text-xs text-yellow-600 font-semibold block mb-1">Change Explanation</label>
+                      <p className="text-sm text-yellow-900">{request.changeExplanation || 'No explanation provided'}</p>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-4 mb-8">
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Status</span>
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.status === 'APPROVED' ? 'bg-green-50 text-green-700 border-green-200' :
+                    request.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+                    'bg-yellow-50 text-yellow-700 border-yellow-200'
+                  }`}>
+                    <Clock size={12} /> {request.status}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Vendor Number</span>
+                  <span className="text-sm font-mono font-semibold text-indigo-600">{request.vendorNumber}</span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Vendor Type</span>
+                  <span className="text-sm font-medium text-gray-700">{request.vendorTypeName || 'N/A'}</span>
+                </div>
+              </div>
+              <div className="space-y-6">
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Vendor Details</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Vendor Name</label>
+                      <p className="text-sm font-medium text-gray-900">{request.vendorName}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Country</label>
+                      <p className="text-sm font-medium text-gray-700">{request.countryName || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Currency</label>
+                      <p className="text-sm font-medium text-gray-700">{request.currencyName || 'N/A'}</p>
+                    </div>
+                  </div>
+                </section>
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Reason for Change</h4>
+                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                    <p className="text-sm text-yellow-900">{request.reasonForChange || 'No reason provided'}</p>
+                  </div>
+                </section>
+              </div>
+            </>
+          )}
+        </div>
+        
+        <div className="p-6 overflow-y-auto flex-1">
+          {isMaterialRequest ? (
+            // Material Request Details
+            <>
+              <div className="grid grid-cols-3 gap-4 mb-8">
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Status</span>
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.status === 'APPROVED' ? 'bg-green-50 text-green-700 border-green-200' :
+                    request.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+                    'bg-yellow-50 text-yellow-700 border-yellow-200'
+                  }`}>
+                    <Clock size={12} /> {request.status}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Material Number</span>
+                  <span className="text-sm font-mono font-semibold text-indigo-600">{request.materialNumber}</span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Material Type</span>
+                  <span className="text-sm font-medium text-gray-700">{request.materialTypeName || 'N/A'}</span>
+                </div>
+              </div>
+              <div className="space-y-6">
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Material Details</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Material Name</label>
+                      <p className="text-sm font-medium text-gray-900">{request.materialName}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Material Group</label>
+                      <p className="text-sm font-medium text-gray-700">{request.materialGroupName || 'N/A'}</p>
+                    </div>
+                  </div>
+                </section>
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Description</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                    <p className="text-sm text-gray-700">{request.description || 'No description provided'}</p>
+                  </div>
+                </section>
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Reason for Change</h4>
+                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                    <p className="text-sm text-yellow-900">{request.reasonForChange || 'No reason provided'}</p>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : isBOMRequest ? (
+            // BOM Request Details
+            <>
+              <div className="grid grid-cols-3 gap-4 mb-8">
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Status</span>
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.status === 'APPROVED' ? 'bg-green-50 text-green-700 border-green-200' :
+                    request.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+                    'bg-yellow-50 text-yellow-700 border-yellow-200'
+                  }`}>
+                    <Clock size={12} /> {request.status}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Priority</span>
+                  <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.priority === 'HIGH' ? 'bg-red-50 text-red-700 border-red-200' :
+                    request.priority === 'MEDIUM' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
+                    'bg-blue-50 text-blue-700 border-blue-200'
+                  }`}>
+                    {request.priority || 'LOW'}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Due Date</span>
+                  <span className="text-sm font-medium text-gray-700">{request.dueDate || 'N/A'}</span>
+                </div>
+              </div>
+              <div className="space-y-6">
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Material Information</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Part</label>
+                      <p className="text-sm font-medium">{request.partName || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Material</label>
+                      <p className="text-sm font-medium">{request.materialName || 'N/A'}</p>
+                    </div>
+                  </div>
+                </section>
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Change Information</h4>
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                      <label className="text-xs text-gray-500 font-semibold block mb-1">Reason</label>
+                      <p className="text-sm text-gray-700 italic">"{request.reason || 'No reason provided'}"</p>
+                    </div>
+                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                      <label className="text-xs text-yellow-600 font-semibold block mb-1">Change Explanation</label>
+                      <p className="text-sm text-yellow-900">{request.changeExplanation || 'No explanation provided'}</p>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : (
+            // Vendor Request Details
+            <>
+              <div className="grid grid-cols-3 gap-4 mb-8">
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Status</span>
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.status === 'APPROVED' ? 'bg-green-50 text-green-700 border-green-200' :
+                    request.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+                    'bg-yellow-50 text-yellow-700 border-yellow-200'
+                  }`}>
+                    <Clock size={12} /> {request.status}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Vendor Number</span>
+                  <span className="text-sm font-mono font-semibold text-indigo-600">{request.vendorNumber}</span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Vendor Type</span>
+                  <span className="text-sm font-medium text-gray-700">{request.vendorTypeName || 'N/A'}</span>
+                </div>
+              </div>
+              <div className="space-y-6">
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Vendor Details</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Vendor Name</label>
+                      <p className="text-sm font-medium text-gray-900">{request.vendorName}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Country</label>
+                      <p className="text-sm font-medium text-gray-700">{request.countryName || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Currency</label>
+                      <p className="text-sm font-medium text-gray-700">{request.currencyName || 'N/A'}</p>
+                    </div>
+                  </div>
+                </section>
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Reason for Change</h4>
+                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                    <p className="text-sm text-yellow-900">{request.reasonForChange || 'No reason provided'}</p>
+                  </div>
+                </section>
+              </div>
+            </>
+          )}
+        </div>
+        
+        <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 sticky bottom-0">
+          <button
+            onClick={onClose}
+            className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 font-medium transition-colors"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function PendingApprovals() {
+  const [pendingRequests, setPendingRequests] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [selectedRequest, setSelectedRequest] = useState(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [counts, setCounts] = useState({ material: 0, bom: 0, vendor: 0, total: 0 })
+  const [filterType, setFilterType] = useState('ALL')
+
+  const fetchPendingApprovals = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await workflowAPI.getPendingApprovals()
+      if (response.success) {
+        setPendingRequests(response.data || [])
+        setCounts({
+          material: response.materialPendingCount || 0,
+          bom: response.bomPendingCount || 0,
+          vendor: response.vendorPendingCount || 0,
+          total: response.totalPendingCount || 0
+        })
+      } else {
+        setError(response.message || 'Failed to load pending approvals')
+      }
+    } catch (err) {
+      console.error('Error fetching pending approvals:', err)
+      setError('Failed to load pending approvals')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchPendingApprovals()
+  }, [])
+
+  const handleView = (request) => {
+    setSelectedRequest(request)
+    setIsModalOpen(true)
+  }
+
+  const handleApprove = async (request) => {
+    if (!confirm(`Approve ${request.type === 'MATERIAL' ? 'Material' : request.type === 'BOM' ? 'BOM' : 'Vendor'} request ${request.requestId || request.vendorNumber}?`)) return
+    
+    try {
+      let response
+      if (request.type === 'MATERIAL') {
+        response = await materialAPI.approveMaterialRequest(request.requestId)
+      } else if (request.type === 'BOM') {
+        response = await bomAPI.approveBomRequest(request.requestId)
+      } else {
+        response = await vendorAPI.approveVendorRequest(request.vendorNumber)
+      }
+      
+      if (response?.success) {
+        alert('Request approved successfully')
+        setIsModalOpen(false)
+        fetchPendingApprovals()
+      }
+    } catch (err) {
+      alert('Error approving request: ' + err.message)
+    }
+  }
+
+  const handleReject = async (request) => {
+    const reason = prompt('Enter rejection reason (optional):')
+    if (reason === null) return
+    
+    try {
+      let response
+      if (request.type === 'MATERIAL') {
+        response = await materialAPI.rejectMaterialRequest(request.requestId)
+      } else if (request.type === 'BOM') {
+        response = await bomAPI.rejectBomRequest(request.requestId)
+      } else {
+        response = await vendorAPI.rejectVendorRequest(request.vendorNumber)
+      }
+      
+      if (response?.success) {
+        alert('Request rejected successfully')
+        setIsModalOpen(false)
+        fetchPendingApprovals()
+      }
+    } catch (err) {
+      alert('Error rejecting request: ' + err.message)
+    }
+  }
+
+  const getTypeIcon = (type) => {
+    return type === 'MATERIAL' ? '📦' : type === 'BOM' ? '🔧' : '🏢'
+  }
+
+  const getTypeBadgeColor = (type) => {
+    return type === 'MATERIAL' 
+      ? 'bg-purple-100 text-purple-800 border-purple-300'
+      : type === 'BOM'
+      ? 'bg-blue-100 text-blue-800 border-blue-300'
+      : 'bg-orange-100 text-orange-800 border-orange-300'
+  }
+
+  return (
+    <div className="p-8 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex justify-between items-start mb-6">
+            <div>
+              <h1 className="text-4xl font-bold text-gray-900">Pending Approvals</h1>
+              <p className="text-gray-600 mt-2">Review and approve pending Material, BOM, and Vendor change requests</p>
+            </div>
+            <button 
+              onClick={fetchPendingApprovals}
+              disabled={loading}
+              className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition disabled:bg-gray-400 font-medium flex items-center gap-2"
+            >
+              {loading ? '⟳ Loading...' : '↻ Refresh'}
+            </button>
+          </div>
+
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div className="bg-white rounded-lg shadow border-l-4 border-indigo-600 p-4">
+              <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Total Pending</p>
+              <p className="text-3xl font-bold text-indigo-600 mt-1">{counts.total}</p>
+            </div>
+            <div className="bg-white rounded-lg shadow border-l-4 border-purple-600 p-4">
+              <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Material</p>
+              <p className="text-3xl font-bold text-purple-600 mt-1">{counts.material}</p>
+            </div>
+            <div className="bg-white rounded-lg shadow border-l-4 border-blue-600 p-4">
+              <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">BOM</p>
+              <p className="text-3xl font-bold text-blue-600 mt-1">{counts.bom}</p>
+            </div>
+            <div className="bg-white rounded-lg shadow border-l-4 border-orange-600 p-4">
+              <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Vendor</p>
+              <p className="text-3xl font-bold text-orange-600 mt-1">{counts.vendor}</p>
+            </div>
+            <div className="bg-white rounded-lg shadow border-l-4 border-yellow-600 p-4">
+              <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Action Needed</p>
+              <p className={`text-3xl font-bold ${counts.total > 0 ? 'text-yellow-600' : 'text-green-600'} mt-1`}>
+                {counts.total > 0 ? counts.total : '✓'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Filter */}
+        <div className="mb-6 flex gap-2">
+          <button
+            onClick={() => setFilterType('ALL')}
+            className={`px-4 py-2 rounded-lg font-medium transition ${
+              filterType === 'ALL'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            All Types
+          </button>
+          <button
+            onClick={() => setFilterType('MATERIAL')}
+            className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
+              filterType === 'MATERIAL'
+                ? 'bg-purple-600 text-white'
+                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            📦 Material ({counts.material})
+          </button>
+          <button
+            onClick={() => setFilterType('BOM')}
+            className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
+              filterType === 'BOM'
+                ? 'bg-blue-600 text-white'
+                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            🔧 BOM ({counts.bom})
+          </button>
+          <button
+            onClick={() => setFilterType('VENDOR')}
+            className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
+              filterType === 'VENDOR'
+                ? 'bg-orange-600 text-white'
+                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            🏢 Vendor ({counts.vendor})
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+          {loading ? (
+            <div className="p-12 text-center">
+              <div className="inline-block">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+              </div>
+              <p className="text-gray-500 mt-4">Loading pending approvals...</p>
+            </div>
+          ) : error ? (
+            <div className="p-12">
+              <div className="bg-red-50 border border-red-200 rounded-lg p-6 flex gap-4">
+                <AlertCircle className="text-red-600 flex-shrink-0" size={24} />
+                <div>
+                  <h3 className="font-semibold text-red-900">Error</h3>
+                  <p className="text-red-700 text-sm mt-1">{error}</p>
+                </div>
+              </div>
+            </div>
+          ) : (() => {
+            const filteredRequests = filterType === 'ALL' 
+              ? pendingRequests 
+              : pendingRequests.filter(r => r.type === filterType)
+            return filteredRequests.length === 0 ? (
+              <div className="p-12 text-center">
+                <CheckCircle className="text-green-500 mx-auto mb-4" size={48} />
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">All Clear!</h3>
+                <p className="text-gray-600">
+                  {filterType === 'ALL' 
+                    ? 'No pending approvals. All requests have been reviewed.'
+                    : `No pending ${filterType.toLowerCase()} requests.`
+                  }
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full divide-y divide-gray-200">
+                  <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b-2 border-gray-200">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Type</th>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Request/Vendor ID</th>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Details</th>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
+                      <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {filteredRequests.map((request) => (
+                      <tr key={`${request.type}-${request.id}`} className="hover:bg-gray-50 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${getTypeBadgeColor(request.type)}`}>
+                            <span>{getTypeIcon(request.type)}</span>
+                            {request.type}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="font-mono font-semibold text-indigo-600 text-sm">{request.requestId || request.vendorNumber}</span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="text-sm">
+                            <p className="font-medium text-gray-900">
+                              {request.type === 'VENDOR' ? request.vendorName : (request.materialName || request.partName)}
+                            </p>
+                            <p className="text-gray-500 text-xs">
+                              {request.type === 'MATERIAL' 
+                                ? request.materialNumber 
+                                : request.type === 'VENDOR'
+                                ? request.vendorNumber
+                                : request.description?.substring(0, 50)}
+                            </p>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-50 text-yellow-700 border border-yellow-200">
+                            <Clock size={12} /> PENDING
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-center">
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              onClick={() => handleView(request)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 border border-indigo-300 text-indigo-600 rounded-lg hover:bg-indigo-50 transition font-medium text-xs"
+                              title="View details"
+                            >
+                              <Eye size={14} /> View
+                            </button>
+                            <button
+                              onClick={() => handleApprove(request)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 border border-green-300 text-green-600 rounded-lg hover:bg-green-50 transition font-medium text-xs"
+                              title="Approve request"
+                            >
+                              <CheckCircle size={14} /> Approve
+                            </button>
+                            <button
+                              onClick={() => handleReject(request)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition font-medium text-xs"
+                              title="Reject request"
+                            >
+                              <XCircle size={14} /> Reject
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          })()} 
+        </div>
+      </div>
+
+      {/* Detail Modal */}
+      <PendingDetailModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        request={selectedRequest}
+      />
+    </div>
+  )
+}
