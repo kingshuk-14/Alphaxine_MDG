@@ -25,6 +25,32 @@ spring:
 server:
   port: 8080
 
+# Redmine Configuration for File Storage
+# Setup Guide: See REDMINE_SETUP.md in project root
+#
+# Development Mode (Local Storage):
+#   - API Key: Leave as placeholder (your-redmine-api-key-here)
+#   - URL: Any value (http://localhost:3000)
+#   - Files stored locally, no external dependency
+#
+# Production Mode (Redmine Storage):
+#   - Install Redmine: docker-compose up -d (or see REDMINE_SETUP.md)
+#   - Get API Key: Login to Redmine → My Account → API access key
+#   - Update values below with real Redmine credentials
+#   - Create project with identifier: bom-uploads
+#
+redmine:
+  url: http://localhost:3000
+  api:
+    key: your-redmine-api-key-here
+  project:
+    id: bom-uploads
+
+# Application Configuration
+app:
+  file-storage:
+    mode: local  # 'local' for development (no Redmine needed), 'redmine' for production
+
 logging:
   level:
     root: INFO

@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react'
 import { workflowAPI } from '../../utils/workflowAPI'
 import { materialAPI } from '../../utils/materialAPI'
 import { bomAPI } from '../../utils/bomAPI'
+import { bomUploadAPI } from '../../utils/bomUploadAPI'
 import { vendorAPI } from '../../utils/vendorAPI'
-import { Eye, CheckCircle, XCircle, Clock, AlertCircle, X, FileText } from 'lucide-react'
+import { Eye, CheckCircle, XCircle, Clock, AlertCircle, X, FileText, Upload } from 'lucide-react'
 
 // Modal Component for Request Details
 const PendingDetailModal = ({ isOpen, onClose, request }) => {
@@ -11,6 +12,7 @@ const PendingDetailModal = ({ isOpen, onClose, request }) => {
 
   const isMaterialRequest = request.type === 'MATERIAL'
   const isBOMRequest = request.type === 'BOM'
+  const isBOMUploadRequest = request.type === 'BOM_UPLOAD'
   const isVendorRequest = request.type === 'VENDOR'
 
   return (
@@ -22,13 +24,14 @@ const PendingDetailModal = ({ isOpen, onClose, request }) => {
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                 isMaterialRequest ? 'bg-purple-200 text-purple-800' : 
                 isBOMRequest ? 'bg-blue-200 text-blue-800' :
+                isBOMUploadRequest ? 'bg-green-200 text-green-800' :
                 'bg-orange-200 text-orange-800'
               }`}>
-                {request.type}
+                {isBOMUploadRequest ? 'BOM UPLOAD' : request.type}
               </span>
               <h3 className="text-xl font-bold text-gray-800">{request.requestId || request.vendorNumber}</h3>
             </div>
-            <p className="text-sm text-gray-500 mt-1">{isVendorRequest ? request.vendorName : (request.materialName || request.partName)}</p>
+            <p className="text-sm text-gray-500 mt-1">{isVendorRequest ? request.vendorName : isBOMUploadRequest ? (request.description || 'BOM Upload') : (request.materialName || request.partName)}</p>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
             <X size={20} className="text-gray-500" />
@@ -304,6 +307,70 @@ const PendingDetailModal = ({ isOpen, onClose, request }) => {
                 </section>
               </div>
             </>
+          ) : isBOMUploadRequest ? (
+            // BOM Upload Request Details
+            <>
+              <div className="grid grid-cols-3 gap-4 mb-8">
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Status</span>
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${
+                    request.status === 'APPROVED' ? 'bg-green-50 text-green-700 border-green-200' :
+                    request.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+                    'bg-yellow-50 text-yellow-700 border-yellow-200'
+                  }`}>
+                    <Clock size={12} /> {request.status}
+                  </span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Request ID</span>
+                  <span className="text-sm font-mono font-semibold text-green-600">{request.requestId}</span>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <span className="block text-xs font-semibold text-gray-400 uppercase mb-2">Files</span>
+                  <span className="text-sm font-medium text-gray-700">{request.fileCount || 0} files</span>
+                </div>
+              </div>
+              <div className="space-y-6">
+                <section>
+                  <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Upload Details</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Description</label>
+                      <p className="text-sm font-medium text-gray-900">{request.description || 'No description'}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500 font-semibold">Requested By</label>
+                      <p className="text-sm font-medium text-gray-700">{request.requestedBy || 'System'}</p>
+                    </div>
+                  </div>
+                </section>
+                {request.files && request.files.length > 0 && (
+                  <section>
+                    <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Uploaded Files</h4>
+                    <div className="border border-gray-200 rounded-lg overflow-hidden">
+                      <table className="w-full text-sm">
+                        <thead className="bg-gray-50 border-b border-gray-200">
+                          <tr>
+                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600">File Name</th>
+                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600">Size</th>
+                            <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600">Uploaded By</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {request.files.map((file, idx) => (
+                            <tr key={idx} className="hover:bg-gray-50">
+                              <td className="px-4 py-2 text-gray-700 font-medium">{file.fileName}</td>
+                              <td className="px-4 py-2 text-gray-600 text-xs">{file.fileSize ? Math.round(file.fileSize / 1024) + ' KB' : 'N/A'}</td>
+                              <td className="px-4 py-2 text-gray-600 text-xs">{file.uploadedBy || 'N/A'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                )}
+              </div>
+            </>
           ) : (
             // Vendor Request Details
             <>
@@ -375,7 +442,7 @@ export default function PendingApprovals() {
   const [error, setError] = useState(null)
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [counts, setCounts] = useState({ material: 0, bom: 0, vendor: 0, total: 0 })
+  const [counts, setCounts] = useState({ material: 0, bom: 0, bomUpload: 0, vendor: 0, total: 0 })
   const [filterType, setFilterType] = useState('ALL')
 
   const fetchPendingApprovals = async () => {
@@ -383,13 +450,31 @@ export default function PendingApprovals() {
       setLoading(true)
       setError(null)
       const response = await workflowAPI.getPendingApprovals()
+      const bomUploadResponse = await bomUploadAPI.getPendingUploadRequests()
+      
       if (response.success) {
-        setPendingRequests(response.data || [])
+        let allRequests = response.data || []
+        let bomUploadCount = 0
+        
+        // Add BOM upload requests if available
+        if (bomUploadResponse.success && bomUploadResponse.data) {
+          const bomUploadRequests = bomUploadResponse.data.map(req => ({
+            ...req,
+            type: 'BOM_UPLOAD',
+            id: req.id,
+            status: req.status
+          }))
+          allRequests = [...allRequests, ...bomUploadRequests]
+          bomUploadCount = bomUploadRequests.length
+        }
+        
+        setPendingRequests(allRequests)
         setCounts({
           material: response.materialPendingCount || 0,
           bom: response.bomPendingCount || 0,
+          bomUpload: bomUploadCount,
           vendor: response.vendorPendingCount || 0,
-          total: response.totalPendingCount || 0
+          total: (response.totalPendingCount || 0) + bomUploadCount
         })
       } else {
         setError(response.message || 'Failed to load pending approvals')
@@ -412,7 +497,8 @@ export default function PendingApprovals() {
   }
 
   const handleApprove = async (request) => {
-    if (!confirm(`Approve ${request.type === 'MATERIAL' ? 'Material' : request.type === 'BOM' ? 'BOM' : 'Vendor'} request ${request.requestId || request.vendorNumber}?`)) return
+    const typeLabel = request.type === 'MATERIAL' ? 'Material' : request.type === 'BOM' ? 'BOM' : request.type === 'BOM_UPLOAD' ? 'BOM Upload' : 'Vendor'
+    if (!confirm(`Approve ${typeLabel} request ${request.requestId || request.vendorNumber}?`)) return
     
     try {
       let response
@@ -420,6 +506,8 @@ export default function PendingApprovals() {
         response = await materialAPI.approveMaterialRequest(request.requestId)
       } else if (request.type === 'BOM') {
         response = await bomAPI.approveBomRequest(request.requestId)
+      } else if (request.type === 'BOM_UPLOAD') {
+        response = await bomUploadAPI.approveUploadRequest(request.id, 'Approved via workflow')
       } else {
         response = await vendorAPI.approveVendorRequest(request.vendorNumber)
       }
@@ -444,6 +532,8 @@ export default function PendingApprovals() {
         response = await materialAPI.rejectMaterialRequest(request.requestId)
       } else if (request.type === 'BOM') {
         response = await bomAPI.rejectBomRequest(request.requestId)
+      } else if (request.type === 'BOM_UPLOAD') {
+        response = await bomUploadAPI.rejectUploadRequest(request.id, reason || 'Rejected via workflow')
       } else {
         response = await vendorAPI.rejectVendorRequest(request.vendorNumber)
       }
@@ -459,7 +549,7 @@ export default function PendingApprovals() {
   }
 
   const getTypeIcon = (type) => {
-    return type === 'MATERIAL' ? '📦' : type === 'BOM' ? '🔧' : '🏢'
+    return type === 'MATERIAL' ? '📦' : type === 'BOM' ? '🔧' : type === 'BOM_UPLOAD' ? '📤' : '🏢'
   }
 
   const getTypeBadgeColor = (type) => {
@@ -467,6 +557,8 @@ export default function PendingApprovals() {
       ? 'bg-purple-100 text-purple-800 border-purple-300'
       : type === 'BOM'
       ? 'bg-blue-100 text-blue-800 border-blue-300'
+      : type === 'BOM_UPLOAD'
+      ? 'bg-green-100 text-green-800 border-green-300'
       : 'bg-orange-100 text-orange-800 border-orange-300'
   }
 
@@ -502,6 +594,10 @@ export default function PendingApprovals() {
             <div className="bg-white rounded-lg shadow border-l-4 border-blue-600 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">BOM</p>
               <p className="text-3xl font-bold text-blue-600 mt-1">{counts.bom}</p>
+            </div>
+            <div className="bg-white rounded-lg shadow border-l-4 border-green-600 p-4">
+              <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">BOM Upload</p>
+              <p className="text-3xl font-bold text-green-600 mt-1">{counts.bomUpload}</p>
             </div>
             <div className="bg-white rounded-lg shadow border-l-4 border-orange-600 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Vendor</p>
@@ -547,6 +643,16 @@ export default function PendingApprovals() {
             }`}
           >
             🔧 BOM ({counts.bom})
+          </button>
+          <button
+            onClick={() => setFilterType('BOM_UPLOAD')}
+            className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
+              filterType === 'BOM_UPLOAD'
+                ? 'bg-green-600 text-white'
+                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            📤 BOM Upload ({counts.bomUpload})
           </button>
           <button
             onClick={() => setFilterType('VENDOR')}
@@ -621,13 +727,15 @@ export default function PendingApprovals() {
                         <td className="px-6 py-4">
                           <div className="text-sm">
                             <p className="font-medium text-gray-900">
-                              {request.type === 'VENDOR' ? request.vendorName : (request.materialName || request.partName)}
+                              {request.type === 'VENDOR' ? request.vendorName : request.type === 'BOM_UPLOAD' ? request.description : (request.materialName || request.partName)}
                             </p>
                             <p className="text-gray-500 text-xs">
                               {request.type === 'MATERIAL' 
                                 ? request.materialNumber 
                                 : request.type === 'VENDOR'
                                 ? request.vendorNumber
+                                : request.type === 'BOM_UPLOAD'
+                                ? `${request.fileCount || 0} files • ${request.requestedBy || 'System'}`
                                 : request.description?.substring(0, 50)}
                             </p>
                           </div>

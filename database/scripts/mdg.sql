@@ -243,3 +243,109 @@ CREATE TABLE IF NOT EXISTS material_change_requests (
     INDEX idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ============================================================
+-- Table: governance_rules
+-- ============================================================
+CREATE TABLE IF NOT EXISTS governance_rules (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    rule_id VARCHAR(50) NOT NULL UNIQUE,
+    rule_name VARCHAR(255) NOT NULL,
+    domain VARCHAR(100) NOT NULL,
+    rule_type VARCHAR(100) NOT NULL,
+    severity VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    last_modified TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_rule_id (rule_id),
+    INDEX idx_status (status),
+    INDEX idx_domain (domain)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: governance_domains
+-- ============================================================
+CREATE TABLE IF NOT EXISTS governance_domains (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    domain_name VARCHAR(100) NOT NULL UNIQUE,
+    description LONGTEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_domain_name (domain_name),
+    INDEX idx_is_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: governance_rule_types
+-- ============================================================
+CREATE TABLE IF NOT EXISTS governance_rule_types (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    type_name VARCHAR(100) NOT NULL UNIQUE,
+    description LONGTEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_type_name (type_name),
+    INDEX idx_is_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: governance_severities
+-- ============================================================
+CREATE TABLE IF NOT EXISTS governance_severities (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    severity_name VARCHAR(50) NOT NULL UNIQUE,
+    description LONGTEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_severity_name (severity_name),
+    INDEX idx_is_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: governance_statuses
+-- ============================================================
+CREATE TABLE IF NOT EXISTS governance_statuses (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    status_name VARCHAR(50) NOT NULL UNIQUE,
+    description LONGTEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_status_name (status_name),
+    INDEX idx_is_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ============================================================
+-- Table: bom_upload_requests
+-- ============================================================
+CREATE TABLE IF NOT EXISTS bom_upload_requests (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    request_id VARCHAR(255) NOT NULL UNIQUE,
+    description LONGTEXT,
+    requested_by VARCHAR(255),
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    approval_notes LONGTEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_request_id (request_id),
+    INDEX idx_status (status),
+    INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: bom_file_uploads
+-- ============================================================
+CREATE TABLE IF NOT EXISTS bom_file_uploads (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    upload_request_id BIGINT NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_type VARCHAR(50),
+    file_size BIGINT,
+    redmine_file_id BIGINT,
+    redmine_url LONGTEXT,
+    uploaded_by VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    FOREIGN KEY (upload_request_id) REFERENCES bom_upload_requests(id) ON DELETE CASCADE,
+    INDEX idx_upload_request_id (upload_request_id),
+    INDEX idx_file_name (file_name),
+    INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
