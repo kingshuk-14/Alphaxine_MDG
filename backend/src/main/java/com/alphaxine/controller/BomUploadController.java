@@ -8,9 +8,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/bom/uploads")
@@ -19,13 +19,27 @@ public class BomUploadController {
     @Autowired
     private BomUploadService bomUploadService;
 
+    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
+        "application/pdf",
+        "text/csv",
+        "application/csv",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    );
+
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
+        ".pdf", ".csv", ".xlsx", ".docx"
+    );
+
+    private static final long MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB per SRS
+
+    // ── Create upload request (unchanged) ────────────────────────────────────
     @PostMapping
     public ResponseEntity<?> createUploadRequest(
         @RequestParam(value = "description", required = false) String description,
         @RequestParam(value = "requestedBy", defaultValue = "System") String requestedBy
     ) {
         try {
-            System.out.println("[CONTROLLER] Creating upload request. Description: " + description + ", User: " + requestedBy);
             BomUploadRequestDTO request = bomUploadService.createUploadRequest(description, requestedBy);
             return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -34,8 +48,6 @@ public class BomUploadController {
                 "requestId", request.getRequestId()
             ));
         } catch (Exception e) {
-            System.out.println("[CONTROLLER] Error creating upload request: " + e.getMessage());
-            e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of(
                 "success", false,
                 "message", "Error creating upload request: " + e.getMessage()
@@ -46,82 +58,40 @@ public class BomUploadController {
     @GetMapping
     public ResponseEntity<?> getAllUploadRequests() {
         try {
-            System.out.println("[CONTROLLER] Fetching all upload requests");
             List<BomUploadRequestDTO> requests = bomUploadService.getAllUploadRequests();
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "data", requests,
-                "total", requests.size()
-            ));
+            return ResponseEntity.ok(Map.of("success", true, "data", requests, "total", requests.size()));
         } catch (Exception e) {
-            System.out.println("[CONTROLLER] Error fetching requests: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of(
-                "success", false,
-                "message", "Error fetching requests: " + e.getMessage()
-            ));
+            return ResponseEntity.status(500).body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 
     @GetMapping("/status/{status}")
     public ResponseEntity<?> getUploadRequestsByStatus(@PathVariable String status) {
         try {
-            System.out.println("[CONTROLLER] Fetching requests with status: " + status);
             List<BomUploadRequestDTO> requests = bomUploadService.getUploadRequestsByStatus(status);
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "status", status,
-                "data", requests,
-                "total", requests.size()
-            ));
+            return ResponseEntity.ok(Map.of("success", true, "data", requests, "total", requests.size()));
         } catch (Exception e) {
-            System.out.println("[CONTROLLER] Error fetching " + status + " requests: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of(
-                "success", false,
-                "message", "Error fetching " + status + " requests: " + e.getMessage()
-            ));
+            return ResponseEntity.status(500).body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 
     @GetMapping("/pending")
     public ResponseEntity<?> getPendingUploadRequests() {
         try {
-            System.out.println("[CONTROLLER] Fetching pending upload requests");
             List<BomUploadRequestDTO> requests = bomUploadService.getUploadRequestsByStatus("PENDING");
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "status", "PENDING",
-                "data", requests,
-                "total", requests.size()
-            ));
+            return ResponseEntity.ok(Map.of("success", true, "data", requests, "total", requests.size()));
         } catch (Exception e) {
-            System.out.println("[CONTROLLER] Error fetching pending requests: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of(
-                "success", false,
-                "message", "Error fetching pending requests: " + e.getMessage()
-            ));
+            return ResponseEntity.status(500).body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 
     @GetMapping("/all-files")
     public ResponseEntity<?> getAllUploadedFiles() {
         try {
-            System.out.println("[CONTROLLER] Fetching all uploaded files");
             List<BomFileUploadDTO> files = bomUploadService.getAllUploadedFiles();
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "data", files,
-                "total", files.size()
-            ));
+            return ResponseEntity.ok(Map.of("success", true, "data", files, "total", files.size()));
         } catch (Exception e) {
-            System.out.println("[CONTROLLER] Error fetching files: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of(
-                "success", false,
-                "message", "Error fetching files: " + e.getMessage()
-            ));
+            return ResponseEntity.status(500).body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 
@@ -129,51 +99,50 @@ public class BomUploadController {
     public ResponseEntity<?> getUploadRequestDetails(@PathVariable Long id) {
         try {
             Map<String, Object> details = bomUploadService.getUploadRequestDetails(id);
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "data", details
-            ));
+            return ResponseEntity.ok(Map.of("success", true, "data", details));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                "success", false,
-                "message", e.getMessage()
-            ));
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 
+    /**
+     * Upload a file (PDF/CSV/XLSX/DOCX).
+     * ── NEW: also accepts optional templateId — the BOM template the user
+     *    selected before uploading, stored alongside the file record.
+     */
     @PostMapping("/{id}/files")
     public ResponseEntity<?> uploadFile(
         @PathVariable Long id,
         @RequestParam("file") MultipartFile file,
-        @RequestParam(value = "uploadedBy", defaultValue = "System") String uploadedBy
+        @RequestParam(value = "uploadedBy", defaultValue = "System") String uploadedBy,
+        @RequestParam(value = "templateId", required = false) Long templateId   // ── NEW ──
     ) {
         try {
             if (file.isEmpty()) {
                 return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", "File is empty"
-                ));
+                    "success", false, "message", "File is empty"));
             }
-
             if (!isValidFileType(file)) {
                 return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
-                    "message", "Invalid file type. Only PDF files are allowed"
-                ));
+                    "message", "Invalid file type. Supported formats: PDF, CSV, XLSX, DOCX"));
             }
-
-            if (file.getSize() > 10_485_760) { // 10MB limit
+            if (file.getSize() > MAX_FILE_SIZE) {
                 return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", "File size exceeds 10MB limit"
-                ));
+                    "success", false, "message", "File size exceeds 25MB limit"));
             }
 
-            BomFileUploadDTO uploadedFile = bomUploadService.uploadFile(id, file, uploadedBy);
+            System.out.println("[CONTROLLER] Uploading file: " + file.getOriginalFilename()
+                + " | templateId: " + templateId + " | requestId: " + id);
+
+            // Pass templateId to service
+            BomFileUploadDTO uploadedFile = bomUploadService.uploadFile(id, file, uploadedBy, templateId);
+
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "File uploaded successfully",
-                "data", uploadedFile
+                "data", uploadedFile,
+                "templateId", templateId != null ? templateId : ""
             ));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -187,17 +156,19 @@ public class BomUploadController {
     public ResponseEntity<?> getUploadFiles(@PathVariable Long id) {
         try {
             List<BomFileUploadDTO> files = bomUploadService.getFilesByUploadRequest(id);
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "uploadRequestId", id,
-                "data", files,
-                "total", files.size()
-            ));
+            return ResponseEntity.ok(Map.of("success", true, "data", files, "total", files.size()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                "success", false,
-                "message", e.getMessage()
-            ));
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/files/{fileUploadId}/extraction")
+    public ResponseEntity<?> getExtractionResult(@PathVariable Long fileUploadId) {
+        try {
+            Map<String, Object> result = bomUploadService.getExtractionResult(fileUploadId);
+            return ResponseEntity.ok(Map.of("success", true, "data", result));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 
@@ -208,16 +179,9 @@ public class BomUploadController {
     ) {
         try {
             BomUploadRequestDTO request = bomUploadService.approveUploadRequest(id, approvalNotes);
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "message", "Upload request approved",
-                "data", request
-            ));
+            return ResponseEntity.ok(Map.of("success", true, "message", "Upload request approved", "data", request));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                "success", false,
-                "message", e.getMessage()
-            ));
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 
@@ -228,24 +192,20 @@ public class BomUploadController {
     ) {
         try {
             BomUploadRequestDTO request = bomUploadService.rejectUploadRequest(id, rejectionNotes);
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "message", "Upload request rejected",
-                "data", request
-            ));
+            return ResponseEntity.ok(Map.of("success", true, "message", "Upload request rejected", "data", request));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                "success", false,
-                "message", e.getMessage()
-            ));
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 
     private boolean isValidFileType(MultipartFile file) {
         String contentType = file.getContentType();
-        String fileName = file.getOriginalFilename();
-        
-        return (contentType != null && contentType.equals("application/pdf")) ||
-               (fileName != null && fileName.toLowerCase().endsWith(".pdf"));
+        String fileName    = file.getOriginalFilename();
+        if (contentType != null && ALLOWED_CONTENT_TYPES.contains(contentType)) return true;
+        if (fileName != null) {
+            String lower = fileName.toLowerCase();
+            return ALLOWED_EXTENSIONS.stream().anyMatch(lower::endsWith);
+        }
+        return false;
     }
 }

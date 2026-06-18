@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class BomFileUpload {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -39,6 +40,10 @@ public class BomFileUpload {
 
     @Column(name = "uploaded_by")
     private String uploadedBy;
+
+    // ── NEW: which BOM template was selected when this file was uploaded ──
+    @Column(name = "template_id")
+    private Long templateId;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

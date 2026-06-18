@@ -19,5 +19,9 @@ public class BomFileUploadDTO {
     private Long redmineFileId;
     private String redmineUrl;
     private String uploadedBy;
+
+    // ── NEW: which BOM template was selected for this upload (Phase 3 / 4A) ──
+    private Long templateId;
+
     private LocalDateTime createdAt;
 }
