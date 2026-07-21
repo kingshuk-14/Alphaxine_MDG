@@ -68,8 +68,7 @@ public class PDFParsingService {
             String text = null;
             
             if (filename.endsWith(".pdf")) {
-                try (InputStream inputStream = file.getInputStream();
-                     PDDocument document = PDDocument.load(inputStream)) {
+                try (PDDocument document = org.apache.pdfbox.Loader.loadPDF(file.getBytes())) {
                     
                     PDFTextStripper stripper = new PDFTextStripper();
                     text = stripper.getText(document);

@@ -3,7 +3,7 @@ package com.alphaxine.service;
 import com.alphaxine.dto.BomExtractedFieldValueDTO;
 import com.alphaxine.model.BomExtractedFieldValue;
 import com.alphaxine.model.BomTemplate;
-import com.alphaxine.model.BomTemplateField;
+import com.alphaxine.model.TemplateField;
 import com.alphaxine.repository.BomExtractedFieldValueRepository;
 import com.alphaxine.repository.BomTemplateRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,7 +76,7 @@ public class BomExtractionService {
             return saved;
         }
 
-        List<BomTemplateField> templateFields = template.getFields();
+        List<TemplateField> templateFields = template.getFields();
         List<FieldMappingService.FieldMatchResult> matches =
                 fieldMappingService.mapFieldsToValues(templateFields, rawText);
 
@@ -91,7 +91,7 @@ public class BomExtractionService {
             entity.setTemplateId(templateId);
             entity.setTemplateFieldId(match.field.getId());
             entity.setFieldName(match.field.getFieldName());
-            entity.setFieldType(match.field.getFieldType());
+            entity.setFieldType(match.field.getDataType());
             entity.setExtractedValue(match.extractedValue);
             entity.setMatchConfidence(match.confidence);
             entity.setMatchedLabel(match.matchedLabel);
@@ -134,12 +134,12 @@ public class BomExtractionService {
                         .map(BomExtractedFieldValueDTO::getTemplateFieldId)
                         .collect(Collectors.toList());
 
-                for (BomTemplateField field : template.getFields()) {
+                for (TemplateField field : template.getFields()) {
                     if (!matchedFieldIds.contains(field.getId())) {
                         BomExtractedFieldValueDTO dto = new BomExtractedFieldValueDTO();
                         dto.setTemplateFieldId(field.getId());
                         dto.setFieldName(field.getFieldName());
-                        dto.setFieldType(field.getFieldType());
+                        dto.setFieldType(field.getDataType());
                         dto.setMatched(false);
                         result.add(dto);
                     }

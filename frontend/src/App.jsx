@@ -9,7 +9,6 @@ import CreateBOM from "./pages/bom/CreateBOM";
 import UploadBOM from "./pages/bom/UploadBOM";
 import BOMChangeRequests from "./pages/bom/BOMChangeRequests";
 import BOMList from "./pages/bom/BOMList";
-import BOMTemplates from "./pages/bom/BOMTemplates";
 import TemplateManagement from "./pages/bom/TemplateManagement";
 import CreateMaterial from "./pages/material/CreateMaterial";
 import UploadMaterial from "./pages/material/UploadMaterial";
@@ -39,11 +38,9 @@ function App() {
           {/* BOM Management Routes */}
           <Route path="/bom/create" element={<CreateBOM />} />
           <Route path="/bom/upload" element={<UploadBOM />} />
-          <Route path="/bom/templates" element={<BOMTemplates />} />{" "}
-          {/* ── NEW ── */}
+          <Route path="/bom/templates" element={<TemplateManagement />} />
           <Route path="/bom/change-requests" element={<BOMChangeRequests />} />
           <Route path="/bom/list" element={<BOMList />} />
-          <Route path="/bom/template-management" element={<TemplateManagement />} />
           {/* Material Management Routes */}
           <Route path="/material/create" element={<CreateMaterial />} />
           <Route path="/material/upload" element={<UploadMaterial />} />

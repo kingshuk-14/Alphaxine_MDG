@@ -64,15 +64,13 @@ export default function Sidebar() {
         <MenuGroup label="BOM Management" menuKey="bom">
           <MenuItem label="Create BOM" path="/bom/create" isNested />
           <MenuItem label="Upload BOM" path="/bom/upload" isNested />
-          {/* ── NEW ── */}
-          <MenuItem label="BOM Templates" path="/bom/templates" isNested />
+          <MenuItem label="Templates" path="/bom/templates" isNested />
           <MenuItem
             label="My Change Requests"
             path="/bom/change-requests"
             isNested
           />
           <MenuItem label="BOM List" path="/bom/list" isNested />
-          <MenuItem label="Templates" path="/bom/templates" isNested />
         </MenuGroup>
 
         <MenuGroup label="Material Management" menuKey="material">

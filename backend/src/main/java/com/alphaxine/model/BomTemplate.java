@@ -29,8 +29,8 @@ public class BomTemplate {
     private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "bomTemplate", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    @OrderBy("sortOrder ASC")
-    private List<BomTemplateField> fields = new ArrayList<>();
+    @OrderBy("id ASC")
+    private List<TemplateField> fields = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
@@ -66,6 +66,6 @@ public class BomTemplate {
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
-    public List<BomTemplateField> getFields() { return fields; }
-    public void setFields(List<BomTemplateField> fields) { this.fields = fields; }
+    public List<TemplateField> getFields() { return fields; }
+    public void setFields(List<TemplateField> fields) { this.fields = fields; }
 }

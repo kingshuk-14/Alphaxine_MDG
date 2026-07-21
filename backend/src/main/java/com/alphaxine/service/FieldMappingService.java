@@ -1,6 +1,6 @@
 package com.alphaxine.service;
 
-import com.alphaxine.model.BomTemplateField;
+import com.alphaxine.model.TemplateField;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -28,7 +28,7 @@ public class FieldMappingService {
     private static final int MIN_CONFIDENCE_TO_ACCEPT = 55; // 0-100 scale
 
     public static class FieldMatchResult {
-        public BomTemplateField field;
+        public TemplateField field;
         public String matchedLabel;
         public String extractedValue;
         public int confidence;
@@ -63,11 +63,11 @@ public class FieldMappingService {
      * For each template field, find the best matching candidate pair by label similarity.
      * Returns one FieldMatchResult per template field (matched or not).
      */
-    public List<FieldMatchResult> mapFieldsToValues(List<BomTemplateField> templateFields, String rawText) {
+    public List<FieldMatchResult> mapFieldsToValues(List<TemplateField> templateFields, String rawText) {
         List<String[]> candidates = extractCandidatePairs(rawText);
         List<FieldMatchResult> results = new ArrayList<>();
 
-        for (BomTemplateField field : templateFields) {
+        for (TemplateField field : templateFields) {
             FieldMatchResult best = new FieldMatchResult();
             best.field = field;
             best.confidence = 0;
