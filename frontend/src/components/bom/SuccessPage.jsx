@@ -1,8 +1,15 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useNavigate } from 'react-router'
+import { useBOMStore } from '../../store/useBOMStore'
 
 export default function SuccessPage({ bomData }) {
   const navigate = useNavigate()
+  const resetForm = useBOMStore((state) => state.resetForm)
+
+  const handleNavigate = (path) => {
+    resetForm()
+    navigate(path)
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
@@ -58,13 +65,13 @@ export default function SuccessPage({ bomData }) {
 
         <div className="flex gap-4">
           <button
-            onClick={() => navigate('/bom/change-requests')}
+            onClick={() => handleNavigate('/bom/change-requests')}
             className="flex-1 px-4 py-2 border border-red-600 text-red-600 rounded-lg hover:bg-red-50 font-medium"
           >
             View My Requests
           </button>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => handleNavigate('/')}
             className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
           >
             Back to Dashboard

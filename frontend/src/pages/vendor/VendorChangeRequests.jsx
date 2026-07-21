@@ -196,6 +196,18 @@ export default function VendorChangeRequests() {
                       {selectedRequest.currency?.currencyName && ` (${selectedRequest.currency.currencyName})`}
                     </p>
                   </div>
+                  <div>
+                    <label className="text-xs text-slate-500 uppercase">Tax ID / VAT</label>
+                    <p className="text-sm text-slate-800 mt-1">{selectedRequest.taxId || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-500 uppercase">Bank Account No.</label>
+                    <p className="text-sm text-slate-800 mt-1">{selectedRequest.bankAccountNumber || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-500 uppercase">Purchasing Org.</label>
+                    <p className="text-sm text-slate-800 mt-1">{selectedRequest.purchasingOrganization || 'N/A'}</p>
+                  </div>
                 </div>
               </div>
 

@@ -32,6 +32,9 @@ public class VendorServiceImpl implements VendorService {
 
     @Override
     public Vendor createVendor(Vendor vendor) {
+        if (vendor.getVendorNumber() == null || vendor.getVendorNumber().isEmpty()) {
+            vendor.setVendorNumber("VND-" + System.currentTimeMillis());
+        }
         return vendorRepository.save(vendor);
     }
 
@@ -100,6 +103,22 @@ public class VendorServiceImpl implements VendorService {
             ApprovedVendor approvedVendor = ApprovedVendor.builder()
                     .vendorNumber(vendor.getVendorNumber())
                     .vendorName(vendor.getVendorName())
+                    .vendorShortName(vendor.getVendorShortName())
+                    .region(vendor.getRegion())
+                    .address(vendor.getAddress())
+                    .language(vendor.getLanguage())
+                    .taxId(vendor.getTaxId())
+                    .reconciliationAccount(vendor.getReconciliationAccount())
+                    .paymentTerms(vendor.getPaymentTerms())
+                    .bankKey(vendor.getBankKey())
+                    .bankAccountNumber(vendor.getBankAccountNumber())
+                    .iban(vendor.getIban())
+                    .purchasingOrganization(vendor.getPurchasingOrganization())
+                    .orderCurrency(vendor.getOrderCurrency())
+                    .incoterms(vendor.getIncoterms())
+                    .minimumOrderValue(vendor.getMinimumOrderValue())
+                    .vendorEvaluationScore(vendor.getVendorEvaluationScore())
+                    .complianceStatus(vendor.getComplianceStatus())
                     .vendorType(vendor.getVendorType())
                     .country(vendor.getCountry())
                     .currency(vendor.getCurrency())
@@ -129,6 +148,22 @@ public class VendorServiceImpl implements VendorService {
                 ApprovedVendor approvedVendor = ApprovedVendor.builder()
                         .vendorNumber(updatedVendor.getVendorNumber())
                         .vendorName(updatedVendor.getVendorName())
+                        .vendorShortName(updatedVendor.getVendorShortName())
+                        .region(updatedVendor.getRegion())
+                        .address(updatedVendor.getAddress())
+                        .language(updatedVendor.getLanguage())
+                        .taxId(updatedVendor.getTaxId())
+                        .reconciliationAccount(updatedVendor.getReconciliationAccount())
+                        .paymentTerms(updatedVendor.getPaymentTerms())
+                        .bankKey(updatedVendor.getBankKey())
+                        .bankAccountNumber(updatedVendor.getBankAccountNumber())
+                        .iban(updatedVendor.getIban())
+                        .purchasingOrganization(updatedVendor.getPurchasingOrganization())
+                        .orderCurrency(updatedVendor.getOrderCurrency())
+                        .incoterms(updatedVendor.getIncoterms())
+                        .minimumOrderValue(updatedVendor.getMinimumOrderValue())
+                        .vendorEvaluationScore(updatedVendor.getVendorEvaluationScore())
+                        .complianceStatus(updatedVendor.getComplianceStatus())
                         .vendorType(updatedVendor.getVendorType())
                         .country(updatedVendor.getCountry())
                         .currency(updatedVendor.getCurrency())

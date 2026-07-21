@@ -22,11 +22,18 @@ public class BomController {
 
     @PostMapping("/create")
     public ResponseEntity<Map<String, Object>> createBom(@RequestBody BOMChangeRequestDTO bomDTO) {
-        BOMChangeRequestDTO result = bomService.createBom(bomDTO);
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", true);
-        response.put("data", result);
-        return ResponseEntity.ok(response);
+        try {
+            BOMChangeRequestDTO result = bomService.createBom(bomDTO);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("data", result);
+            return ResponseEntity.ok(response);
+        } catch (IllegalStateException e) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(errorResponse);
+        }
     }
 
     @PostMapping("/upload")

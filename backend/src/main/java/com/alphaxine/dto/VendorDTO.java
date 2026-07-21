@@ -16,4 +16,26 @@ public class VendorDTO {
     private String currencyName;
     private String reasonForChange;
     private String status;
+
+    // Stage 1 - General Data
+    private String vendorShortName;
+    private String region;
+    private String address;
+    private String language;
+    private String taxId;
+
+    // Stage 2 - Company Code Data
+    private String reconciliationAccount;
+    private String paymentTerms;
+    private String bankKey;
+    private String bankAccountNumber;
+    private String iban;
+
+    // Stage 3 - Purchasing Organization Data
+    private String purchasingOrganization;
+    private String orderCurrency;
+    private String incoterms;
+    private Double minimumOrderValue;
+    private Double vendorEvaluationScore;
+    private String complianceStatus;
 }

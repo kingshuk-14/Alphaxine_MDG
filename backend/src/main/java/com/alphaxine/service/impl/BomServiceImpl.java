@@ -8,6 +8,7 @@ import com.alphaxine.dto.UsageDTO;
 import com.alphaxine.dto.BOMComponentDTO;
 import com.alphaxine.model.*;
 import com.alphaxine.repository.*;
+import com.alphaxine.service.DynamicValidationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -37,6 +38,18 @@ public class BomServiceImpl implements BomService {
     @Autowired
     private UsageRepository usageRepository;
 
+    @Autowired
+    private BOMRecordRepository bomRecordRepository;
+
+    @Autowired
+    private BOMRecordComponentRepository bomRecordComponentRepository;
+
+    @Autowired
+    private DynamicValidationService dynamicValidationService;
+
+    @Autowired
+    private BomTemplateRepository bomTemplateRepository;
+
     @Override
     public BOMChangeRequestDTO createBom(BOMChangeRequestDTO bomDTO) {
         BOMChangeRequest bomChangeRequest = new BOMChangeRequest();
@@ -51,6 +64,15 @@ public class BomServiceImpl implements BomService {
         bomChangeRequest.setPriority(bomDTO.getPriority());
         bomChangeRequest.setReason(bomDTO.getReason());
         bomChangeRequest.setChangeExplanation(bomDTO.getChangeExplanation());
+        bomChangeRequest.setUnrecognizedNotes(bomDTO.getUnrecognizedNotes());
+
+        if (bomDTO.getTemplateId() != null) {
+            dynamicValidationService.validatePayload(bomDTO.getTemplateId(), bomDTO.getDynamicData());
+            BomTemplate template = bomTemplateRepository.findById(bomDTO.getTemplateId())
+                    .orElseThrow(() -> new IllegalArgumentException("Template not found"));
+            bomChangeRequest.setBomTemplate(template);
+            bomChangeRequest.setDynamicData(bomDTO.getDynamicData());
+        }
         
         if (bomDTO.getPartId() != null) {
             Part part = partRepository.findById(bomDTO.getPartId()).orElse(null);
@@ -63,6 +85,9 @@ public class BomServiceImpl implements BomService {
         }
         
         if (bomDTO.getMaterialId() != null) {
+            if (bomChangeRequestRepository.existsByMaterialIdAndStatus(bomDTO.getMaterialId(), "SUBMITTED")) {
+                throw new IllegalStateException("An active Change Request already exists for this Material.");
+            }
             Material material = materialRepository.findById(bomDTO.getMaterialId()).orElse(null);
             bomChangeRequest.setMaterial(material);
         }
@@ -125,6 +150,44 @@ public class BomServiceImpl implements BomService {
                 .orElseThrow(() -> new RuntimeException("BOM not found with requestId: " + requestId));
         bom.setStatus(status);
         BOMChangeRequest updated = bomChangeRequestRepository.save(bom);
+        
+        if ("APPROVED".equals(status) && updated.getMaterial() != null) {
+            Long materialId = updated.getMaterial().getId();
+            
+            BOMRecord newRecord = new BOMRecord();
+            newRecord.setMaterial(updated.getMaterial());
+            newRecord.setPart(updated.getPart());
+            newRecord.setUsage(updated.getUsage());
+            newRecord.setBomTemplate(updated.getBomTemplate());
+            newRecord.setDynamicData(updated.getDynamicData());
+            
+            java.util.Optional<BOMRecord> existingOpt = bomRecordRepository.findByMaterialIdAndIsActiveTrue(materialId);
+            if (existingOpt.isPresent()) {
+                BOMRecord existing = existingOpt.get();
+                existing.setIsActive(false);
+                bomRecordRepository.save(existing);
+                newRecord.setVersion(existing.getVersion() + 1);
+            } else {
+                newRecord.setVersion(1);
+            }
+            newRecord.setIsActive(true);
+            
+            BOMRecord savedRecord = bomRecordRepository.save(newRecord);
+            
+            if (updated.getComponents() != null && !updated.getComponents().isEmpty()) {
+                List<BOMRecordComponent> recordComponents = updated.getComponents().stream().map(comp -> {
+                    BOMRecordComponent rc = new BOMRecordComponent();
+                    rc.setBomRecord(savedRecord);
+                    rc.setComponentNumber(comp.getComponentNumber());
+                    rc.setDescription(comp.getDescription());
+                    rc.setQuantity(comp.getQuantity());
+                    rc.setUnitOfMeasure(comp.getUnitOfMeasure());
+                    return rc;
+                }).collect(Collectors.toList());
+                bomRecordComponentRepository.saveAll(recordComponents);
+            }
+        }
+        
         return convertToDTO(updated);
     }
 
@@ -284,7 +347,13 @@ public class BomServiceImpl implements BomService {
         }
         
         dto.setChangeExplanation(bom.getChangeExplanation());
+        dto.setUnrecognizedNotes(bom.getUnrecognizedNotes());
         dto.setStatus(bom.getStatus());
+
+        if (bom.getBomTemplate() != null) {
+            dto.setTemplateId(bom.getBomTemplate().getId());
+        }
+        dto.setDynamicData(bom.getDynamicData());
         
         if (bom.getComponents() != null) {
             List<BOMComponentDTO> componentDTOs = bom.getComponents().stream()

@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface BOMChangeRequestRepository extends JpaRepository<BOMChangeRequest, Long> {
     Optional<BOMChangeRequest> findByRequestId(String requestId);
     List<BOMChangeRequest> findByStatus(String status);
+    boolean existsByMaterialIdAndStatus(Long materialId, String status);
 }

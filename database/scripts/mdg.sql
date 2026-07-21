@@ -1,7 +1,7 @@
 -- Initial Database Setup for AlphaXine
 -- This file will be executed automatically by Docker on container startup
 
-CREATE DATABASE IF NOT EXISTS alphaxine_mdg;
+/*CREATE DATABASE IF NOT EXISTS alphaxine_mdg;
 USE alphaxine_mdg;
 
 -- ============================================================
@@ -348,4 +348,182 @@ CREATE TABLE IF NOT EXISTS bom_file_uploads (
     INDEX idx_upload_request_id (upload_request_id),
     INDEX idx_file_name (file_name),
     INDEX idx_created_at (created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;*/
+
+
+
+--new 
+
+-- SQL Server 2022 Schema for AlphaXine MDG
+
+USE alphaxine_mdg;
+GO
+
+-- =====================================================
+-- Document Upload and Parse Tables (from CR-UPL-05, CR-UPL-06)
+-- =====================================================
+
+-- Document uploads tracking
+CREATE TABLE mdg_document_uploads (
+    document_id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+    original_filename NVARCHAR(255) NOT NULL,
+    stored_filename NVARCHAR(255) NOT NULL,
+    file_size BIGINT NOT NULL,
+    mime_type NVARCHAR(100) NOT NULL,
+    domain NVARCHAR(50) NOT NULL, -- 'BOM', 'MATERIAL', 'VENDOR'
+    upload_status NVARCHAR(50) DEFAULT 'PENDING',
+    uploaded_by NVARCHAR(100) NOT NULL,
+    uploaded_at DATETIME2 DEFAULT GETUTCDATE(),
+    processed_at DATETIME2 NULL,
+    error_message NVARCHAR(MAX) NULL
+);
+GO
+
+-- Parse results storage (CR-UPL-05)
+CREATE TABLE mdg_upload_parse_result (
+    parse_id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+    document_id UNIQUEIDENTIFIER NOT NULL,
+    domain NVARCHAR(50) NOT NULL,
+    template_id NVARCHAR(100) NULL,
+    fields_extracted INT DEFAULT 0,
+    fields_mapped INT DEFAULT 0,
+    fields_manual INT DEFAULT 0,
+    ocr_confidence DECIMAL(5,4) NULL,
+    parsed_at DATETIME2 DEFAULT GETUTCDATE(),
+    parse_status NVARCHAR(50) DEFAULT 'PARSING',
+    raw_extracted_data NVARCHAR(MAX) NULL, -- JSON storage
+    error_details NVARCHAR(MAX) NULL,
+    FOREIGN KEY (document_id) REFERENCES mdg_document_uploads(document_id)
+);
+GO
+
+-- Field mapping templates (CR-UPL-06)
+CREATE TABLE mdg_field_mapping_template (
+    template_id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+    template_name NVARCHAR(100) NOT NULL,
+    domain NVARCHAR(50) NOT NULL,
+    document_format NVARCHAR(20) NOT NULL, -- 'PDF', 'DOCX', 'CSV', 'XLSX'
+    field_mappings NVARCHAR(MAX) NOT NULL, -- JSON mapping configuration
+    created_by NVARCHAR(100) NOT NULL,
+    created_at DATETIME2 DEFAULT GETUTCDATE(),
+    is_active BIT DEFAULT 1,
+    version INT DEFAULT 1
+);
+GO
+
+-- Auto-fill session tracking (CR-UPL-06)
+CREATE TABLE mdg_autofill_session (
+    session_id UNIQUEIDENTIFIER DEFAULT NEWID() PRIMARY KEY,
+    parse_id UNIQUEIDENTIFIER NOT NULL,
+    wizard_type NVARCHAR(50) NOT NULL,
+    record_id BIGINT NULL,
+    user_id NVARCHAR(100) NOT NULL,
+    initiated_at DATETIME2 DEFAULT GETUTCDATE(),
+    completed_at DATETIME2 NULL,
+    session_status NVARCHAR(50) DEFAULT 'ACTIVE',
+    mapped_data NVARCHAR(MAX) NULL, -- JSON of mapped field values
+    user_modifications NVARCHAR(MAX) NULL, -- Track what user changed
+    FOREIGN KEY (parse_id) REFERENCES mdg_upload_parse_result(parse_id)
+);
+GO
+
+-- =====================================================
+-- BOM Change Request Tables (Enhanced for SQL Server)
+-- =====================================================
+
+-- BOM Change Requests main table
+CREATE TABLE bom_change_requests (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    request_id NVARCHAR(50) UNIQUE NOT NULL,
+    description NVARCHAR(500) NOT NULL,
+    type NVARCHAR(100) NOT NULL,
+    due_date DATE NULL,
+    priority NVARCHAR(20) DEFAULT 'MEDIUM',
+    reason NVARCHAR(MAX) NULL,
+    part_id BIGINT NULL,
+    usage_id BIGINT NULL,
+    material_id BIGINT NULL,
+    change_explanation NVARCHAR(MAX) NULL,
+    status NVARCHAR(50) DEFAULT 'SUBMITTED',
+    document_id UNIQUEIDENTIFIER NULL, -- Link to uploaded document
+    parse_id UNIQUEIDENTIFIER NULL, -- Link to parse result
+    autofill_session_id UNIQUEIDENTIFIER NULL, -- Link to auto-fill session
+    created_by NVARCHAR(100) NOT NULL,
+    created_at DATETIME2 DEFAULT GETUTCDATE(),
+    updated_by NVARCHAR(100) NULL,
+    updated_at DATETIME2 NULL,
+    FOREIGN KEY (document_id) REFERENCES mdg_document_uploads(document_id),
+    FOREIGN KEY (parse_id) REFERENCES mdg_upload_parse_result(parse_id),
+    FOREIGN KEY (autofill_session_id) REFERENCES mdg_autofill_session(session_id)
+);
+GO
+
+-- BOM Components
+CREATE TABLE bom_components (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    bom_change_request_id BIGINT NOT NULL,
+    component_number NVARCHAR(100) NOT NULL,
+    description NVARCHAR(500) NULL,
+    quantity DECIMAL(15,6) DEFAULT 1,
+    unit_of_measure NVARCHAR(10) DEFAULT 'EA',
+    created_at DATETIME2 DEFAULT GETUTCDATE(),
+    FOREIGN KEY (bom_change_request_id) REFERENCES bom_change_requests(id) ON DELETE CASCADE
+);
+GO
+
+-- Reference tables
+CREATE TABLE parts (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    part_number NVARCHAR(100) UNIQUE NOT NULL,
+    part_name NVARCHAR(200) NOT NULL,
+    description NVARCHAR(500) NULL,
+    is_active BIT DEFAULT 1,
+    created_at DATETIME2 DEFAULT GETUTCDATE()
+);
+GO
+
+CREATE TABLE materials (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    material_code NVARCHAR(100) UNIQUE NOT NULL,
+    material_name NVARCHAR(200) NOT NULL,
+    description NVARCHAR(500) NULL,
+    material_type NVARCHAR(100) NULL,
+    is_active BIT DEFAULT 1,
+    created_at DATETIME2 DEFAULT GETUTCDATE()
+);
+GO
+
+CREATE TABLE usages (
+    id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    usage_code NVARCHAR(100) UNIQUE NOT NULL,
+    usage_name NVARCHAR(200) NOT NULL,
+    description NVARCHAR(500) NULL,
+    is_active BIT DEFAULT 1,
+    created_at DATETIME2 DEFAULT GETUTCDATE()
+);
+GO
+
+-- Audit log for auto-fill actions (CR-UPL-07)
+CREATE TABLE mdg_autofill_audit (
+    audit_id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    document_id UNIQUEIDENTIFIER NOT NULL,
+    parse_id UNIQUEIDENTIFIER NOT NULL,
+    action NVARCHAR(50) NOT NULL,
+    field_name NVARCHAR(100) NULL,
+    old_value NVARCHAR(MAX) NULL,
+    new_value NVARCHAR(MAX) NULL,
+    confidence_score DECIMAL(5,4) NULL,
+    source NVARCHAR(50) DEFAULT 'Document Auto-Parse',
+    changed_by NVARCHAR(100) NOT NULL,
+    changed_at DATETIME2 DEFAULT GETUTCDATE()
+);
+GO
+
+-- Create indexes for performance
+CREATE INDEX idx_bom_requests_status ON bom_change_requests(status);
+CREATE INDEX idx_bom_requests_created_at ON bom_change_requests(created_at);
+CREATE INDEX idx_document_uploads_domain ON mdg_document_uploads(domain);
+CREATE INDEX idx_parse_result_document ON mdg_upload_parse_result(document_id);
+CREATE INDEX idx_autofill_session_parse ON mdg_autofill_session(parse_id);
+CREATE INDEX idx_autofill_audit_document ON mdg_autofill_audit(document_id);
+GO

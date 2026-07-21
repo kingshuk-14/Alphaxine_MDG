@@ -72,6 +72,7 @@ export default function Sidebar() {
             isNested
           />
           <MenuItem label="BOM List" path="/bom/list" isNested />
+          <MenuItem label="Templates" path="/bom/templates" isNested />
         </MenuGroup>
 
         <MenuGroup label="Material Management" menuKey="material">

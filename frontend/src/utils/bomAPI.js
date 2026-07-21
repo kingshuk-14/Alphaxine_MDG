@@ -15,13 +15,13 @@ export const bomAPI = {
   },
 
   getBomList: async () => {
-    const response = await fetch(`${API_BASE}/bom/list`)
+    const response = await fetch(`${API_BASE}/bom/list`, { cache: 'no-store' })
     if (!response.ok) throw new Error('Failed to fetch BOM list')
     return response.json()
   },
 
   getApprovedBoms: async () => {
-    const response = await fetch(`${API_BASE}/bom/approved`)
+    const response = await fetch(`${API_BASE}/bom/approved`, { cache: 'no-store' })
     if (!response.ok) throw new Error('Failed to fetch approved BOMs')
     return response.json()
   },

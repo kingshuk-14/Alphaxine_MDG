@@ -3,12 +3,33 @@ import { vendorAPI } from '../../utils/vendorAPI';
 
 export default function CreateVendor() {
   const [formData, setFormData] = useState({
-    vendorNumber: '',
     vendorName: '',
     vendorType: '',
+    reasonForChange: '',
+    
+    // Stage 1 - General Data
+    vendorShortName: '',
+    region: '',
+    address: '',
+    language: '',
+    taxId: '',
+    
+    // Stage 2 - Company Code Data
+    reconciliationAccount: '',
+    paymentTerms: '',
+    bankKey: '',
+    bankAccountNumber: '',
+    iban: '',
     country: '',
     currency: '',
-    reasonForChange: ''
+
+    // Stage 3 - Purchasing Organization Data
+    purchasingOrganization: '',
+    orderCurrency: '',
+    incoterms: '',
+    minimumOrderValue: '',
+    vendorEvaluationScore: '',
+    complianceStatus: ''
   });
 
   const [dropdowns, setDropdowns] = useState({
@@ -21,7 +42,7 @@ export default function CreateVendor() {
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
   
-  // New state for modas
+  // Modals state
   const [showTypeModal, setShowTypeModal] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
   
@@ -132,23 +153,41 @@ export default function CreateVendor() {
 
     try {
       const payload = {
-        vendorNumber: formData.vendorNumber,
         vendorName: formData.vendorName,
         vendorType: formData.vendorType ? { id: formData.vendorType } : null,
+        reasonForChange: formData.reasonForChange,
+        
+        vendorShortName: formData.vendorShortName,
+        region: formData.region,
+        address: formData.address,
+        language: formData.language,
+        taxId: formData.taxId,
+
+        reconciliationAccount: formData.reconciliationAccount,
+        paymentTerms: formData.paymentTerms,
+        bankKey: formData.bankKey,
+        bankAccountNumber: formData.bankAccountNumber,
+        iban: formData.iban,
         country: formData.country ? { id: formData.country } : null,
         currency: formData.currency ? { id: formData.currency } : null,
-        reasonForChange: formData.reasonForChange
+
+        purchasingOrganization: formData.purchasingOrganization,
+        orderCurrency: formData.orderCurrency,
+        incoterms: formData.incoterms,
+        minimumOrderValue: formData.minimumOrderValue ? parseFloat(formData.minimumOrderValue) : null,
+        vendorEvaluationScore: formData.vendorEvaluationScore ? parseFloat(formData.vendorEvaluationScore) : null,
+        complianceStatus: formData.complianceStatus
       };
 
       await vendorAPI.createVendor(payload);
       setMsg({ type: 'success', text: 'Vendor change request submitted successfully!' });
+      
+      // Reset form
       setFormData({
-        vendorNumber: '',
-        vendorName: '',
-        vendorType: '',
-        country: '',
-        currency: '',
-        reasonForChange: ''
+        vendorName: '', vendorType: '', reasonForChange: '',
+        vendorShortName: '', region: '', address: '', language: '', taxId: '',
+        reconciliationAccount: '', paymentTerms: '', bankKey: '', bankAccountNumber: '', iban: '', country: '', currency: '',
+        purchasingOrganization: '', orderCurrency: '', incoterms: '', minimumOrderValue: '', vendorEvaluationScore: '', complianceStatus: ''
       });
     } catch (error) {
       console.error('Error submitting vendor request:', error);
@@ -167,10 +206,10 @@ export default function CreateVendor() {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="p-8 max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-800">Create Vendor</h1>
-        <p className="text-slate-500">Submit a new vendor master change request using the guided form below.</p>
+        <p className="text-slate-500">Submit a new vendor master change request across all three data stages.</p>
       </div>
 
       {msg.text && (
@@ -179,212 +218,179 @@ export default function CreateVendor() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-6">
-          <div className="flex items-start gap-4 mb-6 pb-6 border-b border-slate-100">
-            <div className="bg-emerald-50 p-3 rounded-lg">
-              <svg className="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-              </svg>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        
+        {/* Stage 1 - General Data */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="p-6">
+            <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+              <div className="bg-emerald-50 p-2 rounded-lg text-emerald-600 font-bold text-sm">1</div>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-800">General Data</h2>
+                <p className="text-sm text-slate-500">Basic information and identification</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-semibold text-slate-800">Vendor Details</h2>
-              <p className="text-sm text-slate-500">Basic information for the vendor record</p>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="md:col-span-1">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Vendor Number</label>
-              <input
-                type="text"
-                name="vendorNumber"
-                placeholder="e.g. VND-200001"
-                className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                value={formData.vendorNumber}
-                onChange={handleChange}
-                required
-              />
-            </div>
-            <div className="md:col-span-1">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Vendor Type</label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <select
-                    name="vendorType"
-                    className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all appearance-none"
-                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1.25rem' }}
-                    value={formData.vendorType}
-                    onChange={handleChange}
-                    required
-                  >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Full Vendor Name *</label>
+                <input type="text" name="vendorName" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.vendorName} onChange={handleChange} required />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Short Vendor Name</label>
+                <input type="text" name="vendorShortName" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.vendorShortName} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Vendor Type *</label>
+                <div className="flex gap-2">
+                  <select name="vendorType" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.vendorType} onChange={handleChange} required>
                     <option value="">Select type</option>
-                    {dropdowns.types.map(t => (
-                      <option key={t.id} value={t.id}>{t.typeName}</option>
-                    ))}
+                    {dropdowns.types.map(t => <option key={t.id} value={t.id}>{t.typeName}</option>)}
                   </select>
+                  <button type="button" onClick={() => setShowTypeModal(true)} className="p-2 border border-slate-300 rounded-lg text-slate-600">+</button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowTypeModal(true)}
-                  className="p-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors text-slate-600"
-                  title="Add Vendor Type"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                  </svg>
-                </button>
               </div>
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Vendor Name</label>
-              <input
-                type="text"
-                name="vendorName"
-                placeholder="Legal name of the vendor company"
-                className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                value={formData.vendorName}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="md:col-span-1">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Country</label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <select
-                    name="country"
-                    className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all appearance-none"
-                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1.25rem' }}
-                    value={formData.country}
-                    onChange={handleChange}
-                    required
-                  >
-                    <option value="">Select country</option>
-                    {dropdowns.countries.map(c => (
-                      <option key={c.id} value={c.id}>{c.countryName}</option>
-                    ))}
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCountryModal(true)}
-                  className="p-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors text-slate-600"
-                  title="Add Country"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                  </svg>
-                </button>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Tax ID / VAT Registration (BR-225)</label>
+                <input type="text" name="taxId" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.taxId} onChange={handleChange} />
               </div>
-            </div>
-            <div className="md:col-span-1">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Currency</label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <select
-                    name="currency"
-                    className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all appearance-none"
-                    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1.25rem' }}
-                    value={formData.currency}
-                    onChange={handleChange}
-                    required
-                  >
-                    <option value="">Select currency</option>
-                    {dropdowns.currencies.map(c => (
-                      <option key={c.id} value={c.id}>{c.currencyCode} - {c.currencyName}</option>
-                    ))}
-                  </select>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCurrencyModal(true)}
-                  className="p-2 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors text-slate-600"
-                  title="Add Currency"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                  </svg>
-                </button>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Language</label>
+                <input type="text" name="language" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.language} onChange={handleChange} />
               </div>
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Reason for Change</label>
-              <textarea
-                name="reasonForChange"
-                rows="4"
-                placeholder="Describe the reason for creating this vendor record..."
-                className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                value={formData.reasonForChange}
-                onChange={handleChange}
-                required
-              ></textarea>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Region</label>
+                <input type="text" name="region" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.region} onChange={handleChange} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">Address</label>
+                <textarea name="address" rows="2" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.address} onChange={handleChange}></textarea>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-slate-50 px-6 py-4 flex justify-end gap-3 border-t border-slate-100">
-          <button
-            type="button"
-            className="px-4 py-2 bg-amber-400 hover:bg-amber-500 text-amber-900 font-medium rounded-lg transition-colors shadow-sm"
-          >
-            Save Draft
-          </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className={`px-4 py-2 bg-red-700 hover:bg-red-800 text-white font-medium rounded-lg transition-colors shadow-sm ${submitting ? 'opacity-70 cursor-not-allowed' : ''}`}
-          >
-            {submitting ? 'Submitting...' : 'Submit Request'}
-          </button>
+        {/* Stage 2 - Company Code Data */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="p-6">
+            <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+              <div className="bg-blue-50 p-2 rounded-lg text-blue-600 font-bold text-sm">2</div>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-800">Company Code Data</h2>
+                <p className="text-sm text-slate-500">Financial and banking details</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Reconciliation Account</label>
+                <input type="text" name="reconciliationAccount" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.reconciliationAccount} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Payment Terms</label>
+                <input type="text" name="paymentTerms" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.paymentTerms} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Bank Key</label>
+                <input type="text" name="bankKey" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.bankKey} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Bank Account Number</label>
+                <input type="text" name="bankAccountNumber" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.bankAccountNumber} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">IBAN</label>
+                <input type="text" name="iban" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.iban} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Country *</label>
+                <div className="flex gap-2">
+                  <select name="country" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.country} onChange={handleChange} required>
+                    <option value="">Select country</option>
+                    {dropdowns.countries.map(c => <option key={c.id} value={c.id}>{c.countryName}</option>)}
+                  </select>
+                  <button type="button" onClick={() => setShowCountryModal(true)} className="p-2 border border-slate-300 rounded-lg text-slate-600">+</button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Currency *</label>
+                <div className="flex gap-2">
+                  <select name="currency" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.currency} onChange={handleChange} required>
+                    <option value="">Select currency</option>
+                    {dropdowns.currencies.map(c => <option key={c.id} value={c.id}>{c.currencyCode}</option>)}
+                  </select>
+                  <button type="button" onClick={() => setShowCurrencyModal(true)} className="p-2 border border-slate-300 rounded-lg text-slate-600">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Stage 3 - Purchasing Organization Data */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="p-6">
+            <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+              <div className="bg-purple-50 p-2 rounded-lg text-purple-600 font-bold text-sm">3</div>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-800">Purchasing Organization Data</h2>
+                <p className="text-sm text-slate-500">Order and compliance details</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Purchasing Organization</label>
+                <input type="text" name="purchasingOrganization" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.purchasingOrganization} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Order Currency</label>
+                <input type="text" name="orderCurrency" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.orderCurrency} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Incoterms</label>
+                <input type="text" name="incoterms" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.incoterms} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Minimum Order Value</label>
+                <input type="number" step="0.01" name="minimumOrderValue" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.minimumOrderValue} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Vendor Evaluation Score</label>
+                <input type="number" step="0.1" name="vendorEvaluationScore" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.vendorEvaluationScore} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Compliance Status (BR-210)</label>
+                <input type="text" name="complianceStatus" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.complianceStatus} onChange={handleChange} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Reason for Change */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="p-6">
+            <label className="block text-sm font-medium text-slate-700 mb-1">Reason for Request *</label>
+            <textarea name="reasonForChange" rows="3" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.reasonForChange} onChange={handleChange} required></textarea>
+          </div>
+          <div className="bg-slate-50 px-6 py-4 flex justify-end gap-3 border-t border-slate-100">
+            <button type="button" className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium rounded-lg transition-colors">Cancel</button>
+            <button type="submit" disabled={submitting} className={`px-6 py-2 bg-red-700 hover:bg-red-800 text-white font-medium rounded-lg transition-colors ${submitting ? 'opacity-70 cursor-not-allowed' : ''}`}>
+              {submitting ? 'Submitting...' : 'Submit Request'}
+            </button>
+          </div>
         </div>
       </form>
 
       {/* Vendor Type Modal */}
       {showTypeModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-              <h3 className="text-lg font-semibold text-slate-800">Add Vendor Type</h3>
-              <button onClick={() => setShowTypeModal(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+            <h3 className="text-lg font-semibold mb-4">Add Vendor Type</h3>
+            <input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg mb-4" placeholder="e.g. Service Provider" value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} />
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setShowTypeModal(false)} className="px-4 py-2 text-slate-600 bg-slate-100 rounded-lg">Cancel</button>
+              <button onClick={handleAddVendorType} disabled={addingType} className="px-4 py-2 bg-red-700 text-white rounded-lg">Add Type</button>
             </div>
-            <form onSubmit={handleAddVendorType}>
-              <div className="p-6">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Type Name</label>
-                <input
-                  type="text"
-                  autoFocus
-                  className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                  placeholder="e.g. Service Provider"
-                  value={newTypeName}
-                  onChange={(e) => setNewTypeName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="px-6 py-4 bg-slate-50 flex justify-end gap-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowTypeModal(false)}
-                  className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-200 rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={addingType}
-                  className={`px-4 py-2 bg-red-700 hover:bg-red-800 text-white font-medium rounded-lg transition-colors shadow-sm ${addingType ? 'opacity-70 cursor-not-allowed' : ''}`}
-                >
-                  {addingType ? 'Adding...' : 'Add Type'}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
@@ -392,58 +398,14 @@ export default function CreateVendor() {
       {/* Country Modal */}
       {showCountryModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-              <h3 className="text-lg font-semibold text-slate-800">Add Country</h3>
-              <button onClick={() => setShowCountryModal(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+            <h3 className="text-lg font-semibold mb-4">Add Country</h3>
+            <input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg mb-3" placeholder="Country Name" value={newCountry.name} onChange={(e) => setNewCountry(prev => ({ ...prev, name: e.target.value }))} />
+            <input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg mb-4" placeholder="Country Code" value={newCountry.code} onChange={(e) => setNewCountry(prev => ({ ...prev, code: e.target.value }))} />
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setShowCountryModal(false)} className="px-4 py-2 text-slate-600 bg-slate-100 rounded-lg">Cancel</button>
+              <button onClick={handleAddCountry} disabled={addingCountry} className="px-4 py-2 bg-red-700 text-white rounded-lg">Add Country</button>
             </div>
-            <form onSubmit={handleAddCountry}>
-              <div className="p-6 space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Country Name</label>
-                  <input
-                    type="text"
-                    autoFocus
-                    className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                    placeholder="e.g. United Kingdom"
-                    value={newCountry.name}
-                    onChange={(e) => setNewCountry(prev => ({ ...prev, name: e.target.value }))}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Country Code</label>
-                  <input
-                    type="text"
-                    className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                    placeholder="e.g. UK"
-                    value={newCountry.code}
-                    onChange={(e) => setNewCountry(prev => ({ ...prev, code: e.target.value }))}
-                    required
-                  />
-                </div>
-              </div>
-              <div className="px-6 py-4 bg-slate-50 flex justify-end gap-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowCountryModal(false)}
-                  className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-200 rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={addingCountry}
-                  className={`px-4 py-2 bg-red-700 hover:bg-red-800 text-white font-medium rounded-lg transition-colors shadow-sm ${addingCountry ? 'opacity-70 cursor-not-allowed' : ''}`}
-                >
-                  {addingCountry ? 'Adding...' : 'Add Country'}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
@@ -451,58 +413,14 @@ export default function CreateVendor() {
       {/* Currency Modal */}
       {showCurrencyModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-              <h3 className="text-lg font-semibold text-slate-800">Add Currency</h3>
-              <button onClick={() => setShowCurrencyModal(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+            <h3 className="text-lg font-semibold mb-4">Add Currency</h3>
+            <input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg mb-3" placeholder="Currency Name" value={newCurrency.name} onChange={(e) => setNewCurrency(prev => ({ ...prev, name: e.target.value }))} />
+            <input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg mb-4" placeholder="Currency Code" value={newCurrency.code} onChange={(e) => setNewCurrency(prev => ({ ...prev, code: e.target.value }))} />
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setShowCurrencyModal(false)} className="px-4 py-2 text-slate-600 bg-slate-100 rounded-lg">Cancel</button>
+              <button onClick={handleAddCurrency} disabled={addingCurrency} className="px-4 py-2 bg-red-700 text-white rounded-lg">Add Currency</button>
             </div>
-            <form onSubmit={handleAddCurrency}>
-              <div className="p-6 space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Currency Name</label>
-                  <input
-                    type="text"
-                    autoFocus
-                    className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                    placeholder="e.g. Euro"
-                    value={newCurrency.name}
-                    onChange={(e) => setNewCurrency(prev => ({ ...prev, name: e.target.value }))}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Currency Code</label>
-                  <input
-                    type="text"
-                    className="w-full px-4 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                    placeholder="e.g. EUR"
-                    value={newCurrency.code}
-                    onChange={(e) => setNewCurrency(prev => ({ ...prev, code: e.target.value }))}
-                    required
-                  />
-                </div>
-              </div>
-              <div className="px-6 py-4 bg-slate-50 flex justify-end gap-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowCurrencyModal(false)}
-                  className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-200 rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={addingCurrency}
-                  className={`px-4 py-2 bg-red-700 hover:bg-red-800 text-white font-medium rounded-lg transition-colors shadow-sm ${addingCurrency ? 'opacity-70 cursor-not-allowed' : ''}`}
-                >
-                  {addingCurrency ? 'Adding...' : 'Add Currency'}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}

@@ -3,6 +3,8 @@ package com.alphaxine.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import com.alphaxine.config.JsonMapConverter;
 
 @Entity
 @Table(name = "bom_change_requests")
@@ -45,6 +47,9 @@ public class BOMChangeRequest {
     @Column(name = "change_explanation", columnDefinition = "TEXT")
     private String changeExplanation;
 
+    @Column(name = "unrecognized_notes", columnDefinition = "TEXT")
+    private String unrecognizedNotes;
+
     @Column(name = "status", nullable = false)
     private String status;
 
@@ -56,6 +61,14 @@ public class BOMChangeRequest {
 
     @OneToMany(mappedBy = "bomChangeRequest", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BOMComponent> components;
+
+    @ManyToOne
+    @JoinColumn(name = "template_id")
+    private BomTemplate bomTemplate;
+
+    @Convert(converter = JsonMapConverter.class)
+    @Column(name = "dynamic_data", columnDefinition = "json")
+    private Map<String, Object> dynamicData;
 
     @PrePersist
     protected void onCreate() {
@@ -158,6 +171,14 @@ public class BOMChangeRequest {
         this.changeExplanation = changeExplanation;
     }
 
+    public String getUnrecognizedNotes() {
+        return unrecognizedNotes;
+    }
+
+    public void setUnrecognizedNotes(String unrecognizedNotes) {
+        this.unrecognizedNotes = unrecognizedNotes;
+    }
+
     public String getStatus() {
         return status;
     }
@@ -188,5 +209,21 @@ public class BOMChangeRequest {
 
     public void setComponents(List<BOMComponent> components) {
         this.components = components;
+    }
+
+    public BomTemplate getBomTemplate() {
+        return bomTemplate;
+    }
+
+    public void setBomTemplate(BomTemplate bomTemplate) {
+        this.bomTemplate = bomTemplate;
+    }
+
+    public Map<String, Object> getDynamicData() {
+        return dynamicData;
+    }
+
+    public void setDynamicData(Map<String, Object> dynamicData) {
+        this.dynamicData = dynamicData;
     }
 }

@@ -1,6 +1,7 @@
 package com.alphaxine.dto;
 
 import java.util.List;
+import java.util.Map;
 
 public class BOMChangeRequestDTO {
     private Long id;
@@ -17,7 +18,10 @@ public class BOMChangeRequestDTO {
     private Long materialId;
     private String materialName;
     private String changeExplanation;
+    private String unrecognizedNotes;
     private String status;
+    private Long templateId;
+    private Map<String, Object> dynamicData;
     private List<BOMComponentDTO> components;
 
     // Constructors
@@ -148,6 +152,14 @@ public class BOMChangeRequestDTO {
         this.changeExplanation = changeExplanation;
     }
 
+    public String getUnrecognizedNotes() {
+        return unrecognizedNotes;
+    }
+
+    public void setUnrecognizedNotes(String unrecognizedNotes) {
+        this.unrecognizedNotes = unrecognizedNotes;
+    }
+
     public String getStatus() {
         return status;
     }
@@ -162,5 +174,21 @@ public class BOMChangeRequestDTO {
 
     public void setComponents(List<BOMComponentDTO> components) {
         this.components = components;
+    }
+
+    public Long getTemplateId() {
+        return templateId;
+    }
+
+    public void setTemplateId(Long templateId) {
+        this.templateId = templateId;
+    }
+
+    public Map<String, Object> getDynamicData() {
+        return dynamicData;
+    }
+
+    public void setDynamicData(Map<String, Object> dynamicData) {
+        this.dynamicData = dynamicData;
     }
 }

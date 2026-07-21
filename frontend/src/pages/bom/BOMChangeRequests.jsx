@@ -67,7 +67,18 @@ const DetailModal = ({ isOpen, onClose, bom }) => {
             </section>
 
             <section>
-              <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Change Reason & Explanation</h4>
+              <div className="flex items-center justify-between mb-4 border-b pb-2">
+                <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider">Change Reason & Explanation</h4>
+                <a
+                  href={`/api/enhanced-upload/document-by-record/${bom.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-md text-xs font-bold transition-colors flex items-center gap-1"
+                >
+                  <Eye size={14} />
+                  View Uploaded PDF
+                </a>
+              </div>
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm text-gray-700 italic">"{bom.reason || 'No reason provided'}"</p>
                 <div className="mt-4 pt-4 border-t border-gray-200">

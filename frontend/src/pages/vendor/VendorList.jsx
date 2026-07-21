@@ -55,6 +55,7 @@ export default function VendorList() {
               <tr className="bg-slate-50 border-b border-slate-200">
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Vendor Number</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Vendor Name</th>
+                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Short Name</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Type</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Country/Currency</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">CreatedAt</th>
@@ -63,7 +64,7 @@ export default function VendorList() {
             <tbody className="divide-y divide-slate-100 text-sm">
               {vendors.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan="6" className="px-6 py-12 text-center text-slate-500">
                     No approved vendors found in the system.
                   </td>
                 </tr>
@@ -75,6 +76,9 @@ export default function VendorList() {
                     </td>
                     <td className="px-6 py-4 font-medium text-slate-700 underline underline-offset-4 decoration-slate-200">
                       {vendor.vendorName}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {vendor.vendorShortName || '-'}
                     </td>
                     <td className="px-6 py-4 text-slate-600">
                       <span className="px-2 py-0.5 bg-slate-100 rounded text-xs font-medium border border-slate-200">

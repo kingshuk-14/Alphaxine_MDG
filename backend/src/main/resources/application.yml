@@ -1,29 +1,5 @@
-spring:
-  application:
-    name: alphaxine
-
-  datasource:
-    url: jdbc:mysql://127.0.0.1:3306/alphaxine_mdg
-    username: root
-    password: Mababa@0000
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
-        format_sql: true
-
-  servlet:
-    multipart:
-      max-file-size: 10MB
-      max-request-size: 10MB
-
 server:
-  port: 8080
+  port: 8081
 
 # Redmine Configuration for File Storage
 # Setup Guide: See REDMINE_SETUP.md in project root
@@ -55,3 +31,67 @@ logging:
   level:
     root: INFO
     com.alphaxine: DEBUG
+
+
+
+
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+  datasource:
+    url: jdbc:mysql://localhost:3306/alphaxine
+    username: root
+    password: password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  jpa:
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        default_schema: dbo
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+  
+  liquibase:
+    enabled: false
+    change-log: classpath:db/changelog/db.changelog-master-sqlserver.yaml
+
+# PDF Parsing Configuration
+pdf:
+  parsing:
+    ocr:
+      enabled: true
+      language: eng
+      confidence-threshold: 0.85
+    max-file-size: 25MB
+    temp-dir: /tmp/pdf-parser
+    supported-formats:
+      - application/pdf
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+      - text/csv
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+# Auto-Fill Configuration
+autofill:
+  enabled: true
+  confidence-threshold: 0.85
+  max-fields-per-document: 200
+  mapping-templates:
+    bom: BOM_DEFAULT_TEMPLATE
+    material: MATERIAL_DEFAULT_TEMPLATE
+    vendor: VENDOR_DEFAULT_TEMPLATE
