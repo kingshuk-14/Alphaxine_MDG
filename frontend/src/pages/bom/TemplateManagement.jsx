@@ -100,65 +100,40 @@ export default function TemplateManagement() {
     setOcrProgress(0)
 
     try {
-      const result = await Tesseract.recognize(
-        file,
-        'eng',
-        {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              setOcrProgress(Math.floor(m.progress * 100))
+      const fileType = file.type
+      const fileName = file.name.toLowerCase()
+
+      // If it's an image, process with Tesseract locally
+      if (fileType.startsWith('image/')) {
+        const result = await Tesseract.recognize(
+          file,
+          'eng',
+          {
+            logger: m => {
+              if (m.status === 'recognizing text') {
+                setOcrProgress(Math.floor(m.progress * 100))
+              }
             }
           }
-        }
-      )
+        )
 
-      const text = result.data.text
-      const lines = text.split('\n')
-      const newFields = []
-      
-      // Common keywords likely to be fields in a BOM/Invoice context
-      const commonKeywords = ['qty', 'quantity', 'description', 'material', 'price', 'cost', 'unit', 'amount', 'total', 'subtotal', 'tax', 'date', 'invoice', 'order', 'supplier', 'vendor', 'name', 'part', 'item', 'number']
-
-      lines.forEach(line => {
-        line = line.trim()
-        if (!line || line.length < 3) return
+        const text = result.data.text
+        const lines = text.split('\n')
+        const newFields = []
         
-        let fieldName = null;
+        // Common keywords likely to be fields in a BOM/Invoice context
+        const commonKeywords = ['qty', 'quantity', 'description', 'material', 'price', 'cost', 'unit', 'amount', 'total', 'subtotal', 'tax', 'date', 'invoice', 'order', 'supplier', 'vendor', 'name', 'part', 'item', 'number']
 
-        // Pattern 1: Explicit labels ending with colon or dash (e.g., "Invoice Number:", "Part -")
-        const explicitMatch = line.match(/^([A-Za-z0-9\s/]+)[:\-]/i)
-        if (explicitMatch && explicitMatch[1].trim().length > 2) {
-          fieldName = explicitMatch[1].trim()
-        } 
-        // Pattern 2: Title Case phrases (1-4 words) that look like headers (e.g. "Unit Price")
-        else if (line.split(/\s+/).length <= 4 && /^[A-Z][A-Za-z]*(\s+[A-Z][A-Za-z]*)*$/.test(line)) {
-          fieldName = line.trim()
-        }
-        // Pattern 3: Contains common keywords and is relatively short
-        else {
-          const lowerLine = line.toLowerCase();
-          // Check if it's a short line that contains a keyword
-          if (line.length < 30 && commonKeywords.some(kw => lowerLine.includes(kw))) {
-             // Strip off random trailing characters like dots or commas
-             fieldName = line.replace(/[^A-Za-z0-9\s]$/, '').trim()
-          }
-        }
-
-        if (fieldName && fieldName.length > 2 && fieldName.length < 35) {
-          // Clean up the field name (remove extra spaces)
-          fieldName = fieldName.replace(/\s+/g, ' ')
-          
-          // Avoid duplicates
+        const addFieldIfNotExists = (fieldName) => {
+          fieldName = fieldName.replace(/\s+/g, ' ').trim()
           const isDuplicateNew = newFields.some(f => f.fieldName.toLowerCase() === fieldName.toLowerCase())
           const isDuplicateExisting = formData.fields.some(f => f.fieldName.toLowerCase() === fieldName.toLowerCase())
           
           if (!isDuplicateNew && !isDuplicateExisting) {
-            
-            // Guess data type
             const lowerName = fieldName.toLowerCase()
             let dataType = 'STRING'
             if (lowerName.includes('date')) dataType = 'DATE'
-            else if (['qty', 'quantity', 'number', 'count'].some(k => lowerName.includes(k))) dataType = 'INTEGER'
+            else if (['qty', 'quantity', 'number', 'count', '#'].some(k => lowerName.includes(k))) dataType = 'INTEGER'
             else if (['price', 'cost', 'amount', 'total', 'tax', 'subtotal'].some(k => lowerName.includes(k))) dataType = 'DECIMAL'
 
             newFields.push({
@@ -169,22 +144,112 @@ export default function TemplateManagement() {
             })
           }
         }
-      })
 
-      if (newFields.length > 0) {
-        setFormData(prev => ({
-          ...prev,
-          fields: [...prev.fields, ...newFields]
-        }))
-        // Slight delay for UI update
-        setTimeout(() => alert(`Successfully extracted ${newFields.length} fields from the image!`), 100)
+        lines.forEach(line => {
+          line = line.trim()
+          if (!line || line.length < 3) return
+          
+          // TABLE HEADER DETECTION: Tesseract often separates columns with multiple spaces, tabs, or pipes
+          let potentialColumns = line.split(/ {2,}|\t|\|/)
+          
+          // If Tesseract only used single spaces, but there are many words, let's check if it's a dense header row
+          if (potentialColumns.length < 3) {
+            const singleSpaceWords = line.split(' ')
+            const keywordCount = singleSpaceWords.filter(w => commonKeywords.some(kw => w.toLowerCase().includes(kw))).length
+            // If we have 3 or more recognizable keywords in one line, treat each word as a column
+            if (keywordCount >= 3) {
+              potentialColumns = singleSpaceWords
+            }
+          }
+
+          if (potentialColumns.length >= 3) {
+            potentialColumns.forEach(col => {
+              col = col.trim().replace(/[^A-Za-z0-9\s\/\(\)\.-_]/g, '')
+              if (col.length > 2 && col.length < 35) {
+                addFieldIfNotExists(col)
+              }
+            })
+            return
+          }
+
+          let fieldName = null;
+
+          // Pattern 1: Explicit labels ending with colon or dash (e.g., "Invoice Number:", "Part -")
+          const explicitMatch = line.match(/^([A-Za-z0-9\s/]+)[:\-]/i)
+          if (explicitMatch && explicitMatch[1].trim().length > 2) {
+            fieldName = explicitMatch[1].trim()
+          } 
+          // Pattern 2: Title Case phrases (1-4 words) that look like headers (e.g. "Unit Price")
+          else if (line.split(/\s+/).length <= 4 && /^[A-Z][A-Za-z]*(\s+[A-Z][A-Za-z]*)*$/.test(line)) {
+            fieldName = line.trim()
+          }
+          // Pattern 3: Contains common keywords and is relatively short
+          else {
+            const lowerLine = line.toLowerCase();
+            // Check if it's a short line that contains a keyword
+            if (line.length < 30 && commonKeywords.some(kw => lowerLine.includes(kw))) {
+               // Strip off random trailing characters like dots or commas
+               fieldName = line.replace(/[^A-Za-z0-9\s]$/, '').trim()
+            }
+          }
+
+          if (fieldName && fieldName.length > 2 && fieldName.length < 35) {
+             addFieldIfNotExists(fieldName)
+          }
+
+
+        })
+
+        if (newFields.length > 0) {
+          setFormData(prev => ({
+            ...prev,
+            fields: [...prev.fields, ...newFields]
+          }))
+          // Slight delay for UI update
+          setTimeout(() => alert(`Successfully extracted ${newFields.length} fields from the image!`), 100)
+        } else {
+          alert('Could not find any clear field labels in the image. Try adding them manually.')
+        }
+
+      } else if (fileName.endsWith('.pdf') || fileName.endsWith('.xls') || fileName.endsWith('.xlsx') || fileName.endsWith('.csv')) {
+        // Send PDF and Excel to backend for extraction
+        setOcrProgress(50) // Just to show some progress
+        const response = await templateAPI.extractFields(file)
+        
+        if (response.success && response.data && response.data.length > 0) {
+          const newFields = []
+          
+          response.data.forEach(field => {
+            const isDuplicateExisting = formData.fields.some(f => f.fieldName.toLowerCase() === field.fieldName.toLowerCase())
+            if (!isDuplicateExisting) {
+              newFields.push({
+                id: Date.now() + Math.random(),
+                fieldName: field.fieldName,
+                dataType: field.dataType,
+                isRequired: field.isRequired || false
+              })
+            }
+          })
+
+          if (newFields.length > 0) {
+            setFormData(prev => ({
+              ...prev,
+              fields: [...prev.fields, ...newFields]
+            }))
+            setTimeout(() => alert(`Successfully extracted ${newFields.length} fields from the document!`), 100)
+          } else {
+            alert('No new fields found or all fields already exist in the template.')
+          }
+        } else {
+          alert('Could not find any clear field labels in the document.')
+        }
       } else {
-        alert('Could not find any clear field labels in the image. Try adding them manually.')
+        alert('Unsupported file type. Please upload an image, PDF, or Excel file.')
       }
 
     } catch (err) {
-      console.error('OCR Error:', err)
-      alert('Failed to process image.')
+      console.error('Extraction Error:', err)
+      alert('Failed to process file: ' + (err.message || 'Unknown error'))
     } finally {
       setIsOcrProcessing(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -367,7 +432,7 @@ export default function TemplateManagement() {
                         type="file" 
                         ref={fileInputRef} 
                         onChange={handleOcrUpload} 
-                        accept="image/*" 
+                        accept="image/*,.pdf,.xls,.xlsx,.csv" 
                         className="hidden" 
                       />
                       <button

@@ -6,15 +6,15 @@ import GeneralInformation from '../../components/bom/GeneralInformation'
 import MaterialInformation from '../../components/bom/MaterialInformation'
 import ChangeExplanation from '../../components/bom/ChangeExplanation'
 import ComponentsSection from '../../components/bom/ComponentsSection'
+import CustomItemsSpreadsheet from '../../components/bom/CustomItemsSpreadsheet'
 import SuccessPage from '../../components/bom/SuccessPage'
 import { CheckCircle, AlertTriangle, Loader2 } from 'lucide-react'
 
 const STEPS = [
   { num: 1, label: 'General Data' },
-  { num: 2, label: 'Reason for Changes' },
-  { num: 3, label: 'Components / Items' },
-  { num: 4, label: 'Review & Approval' },
-  { num: 5, label: 'Submit' }
+  { num: 2, label: 'Custom Items' }, // Only for manual workflow
+  { num: 3, label: 'Review & Approval' },
+  { num: 4, label: 'Submit' }
 ]
 
 export default function CreateBOM() {
@@ -25,6 +25,7 @@ export default function CreateBOM() {
   const {
     wizardStep, setWizardStep, nextStep, prevStep,
     formData, setFormData,
+    addDynamicItem, removeDynamicItem, updateDynamicItemField, removeDynamicItemField, setCustomColumns,
     addComponent, removeComponent, updateComponent,
     submittedData, setSubmittedData,
     resetForm, sessionId, ocrConfirmed
@@ -108,6 +109,16 @@ export default function CreateBOM() {
             unitOfMeasure: c?.unitOfMeasure || 'EA'
           })))
         }
+
+        // Dynamic Template Items — safe
+        const dynamicItemsField = data.fields?.dynamicItems?.currentValue
+        if (dynamicItemsField && Array.isArray(dynamicItemsField)) {
+          const newItems = dynamicItemsField.map((item, index) => ({
+            ...item,
+            _id: Date.now() + index
+          }))
+          setFormData('dynamicItems', newItems)
+        }
       }
     } catch (err) {
       console.error('Session load error:', err)
@@ -150,7 +161,8 @@ export default function CreateBOM() {
         materialId: Number(formData.materialId) || null,
         changeExplanation: formData.changeExplanation,
         templateId: formData.templateId,
-        dynamicData: formData.dynamicData,
+        dynamicItems: formData.dynamicItems,
+        customColumns: formData.customColumns,
         components: formData.components.map(c => ({
           componentNumber: c.componentNumber,
           description: c.description,
@@ -189,7 +201,7 @@ export default function CreateBOM() {
         }
 
         setSubmittedData(response.data)
-        setWizardStep(5)
+        setWizardStep(4)
       } else {
         setError('Failed to submit BOM request. Please try again.')
       }
@@ -201,12 +213,12 @@ export default function CreateBOM() {
   }
 
   // ── Validation ──
-  const isStep1Valid = !!(formData.description && formData.type && formData.priority && formData.templateId)
+  const isStep1Valid = !!(formData.description && formData.type && formData.priority)
   const isStep2Valid = true // Part/Usage/Material are helpful but not blocking
   const canSubmit = isStep1Valid
 
   // ── Success Page ──
-  if (wizardStep === 5 && submittedData) {
+  if (wizardStep === 4 && submittedData) {
     return <SuccessPage bomData={submittedData} />
   }
 
@@ -235,36 +247,49 @@ export default function CreateBOM() {
         {/* ── Step Indicator ── */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
           <div className="flex items-center justify-between mb-3">
-            {STEPS.slice(0, 4).map((step, i) => (
-              <div key={step.num} className="flex items-center flex-1">
-                <button
-                  onClick={() => step.num <= wizardStep && setWizardStep(step.num)}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all ${
-                    step.num < wizardStep
-                      ? 'bg-green-500 text-white'
-                      : step.num === wizardStep
-                        ? 'bg-red-600 text-white ring-4 ring-red-100'
-                        : 'bg-gray-200 text-gray-500'
-                  }`}
-                >
-                  {step.num < wizardStep ? <CheckCircle size={18} /> : step.num}
-                </button>
-                {i < 3 && (
-                  <div className={`h-0.5 flex-1 mx-3 rounded ${
-                    step.num < wizardStep ? 'bg-green-400' : 'bg-gray-200'
-                  }`} />
-                )}
-              </div>
-            ))}
+            {STEPS.slice(0, 3).map((step, i) => {
+              // Hide step 2 if template is selected
+              if (formData.templateId && step.num === 2) return null;
+              
+              // Map display number correctly based on workflow
+              const displayStep = formData.templateId && step.num > 1 ? step.num - 1 : step.num;
+              const isCurrentStep = step.num === wizardStep;
+              const isPastStep = step.num < wizardStep;
+
+              return (
+                <div key={step.num} className="flex items-center flex-1">
+                  <button
+                    onClick={() => isPastStep && setWizardStep(step.num)}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all ${
+                      isPastStep
+                        ? 'bg-green-500 text-white'
+                        : isCurrentStep
+                          ? 'bg-red-600 text-white ring-4 ring-red-100'
+                          : 'bg-gray-200 text-gray-500'
+                    }`}
+                  >
+                    {isPastStep ? <CheckCircle size={18} /> : displayStep}
+                  </button>
+                  {i < 2 && (
+                    <div className={`h-0.5 flex-1 mx-3 rounded ${
+                      isPastStep ? 'bg-green-400' : 'bg-gray-200'
+                    }`} />
+                  )}
+                </div>
+              )
+            })}
           </div>
           <div className="flex justify-between text-xs font-medium">
-            {STEPS.slice(0, 4).map((step) => (
-              <span key={step.num} className={`flex-1 text-center ${
-                step.num === wizardStep ? 'text-red-600 font-bold' : 'text-gray-500'
-              }`}>
-                {step.label}
-              </span>
-            ))}
+            {STEPS.slice(0, 3).map((step) => {
+              if (formData.templateId && step.num === 2) return null;
+              return (
+                <span key={step.num} className={`flex-1 text-center ${
+                  step.num === wizardStep ? 'text-red-600 font-bold' : 'text-gray-500'
+                }`}>
+                  {step.label}
+                </span>
+              )
+            })}
           </div>
         </div>
 
@@ -294,23 +319,31 @@ export default function CreateBOM() {
                 Cancel
               </button>
               <button
-                onClick={() => setWizardStep(2)}
+                onClick={() => setWizardStep(formData.templateId ? 3 : 2)}
                 disabled={!isStep1Valid}
                 className={`px-6 py-2.5 rounded-lg font-semibold text-sm text-white transition-colors ${
                   isStep1Valid ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-300 cursor-not-allowed'
                 }`}
               >
-                Next: Reason for Changes →
+                {formData.templateId ? 'Next: Review & Submit →' : 'Next: Custom Items →'}
               </button>
             </div>
           </>
         )}
 
-        {/* ═══ STAGE 2: Reason for Changes ═══ */}
-        {wizardStep === 2 && (
+        {/* ═══ STAGE 2: Custom Items (Manual Only) ═══ */}
+        {wizardStep === 2 && !formData.templateId && (
           <>
-            <MaterialInformation formData={formData} onInputChange={handleInputChange} />
-            <ChangeExplanation formData={formData} onInputChange={handleInputChange} />
+            <CustomItemsSpreadsheet
+              formData={formData}
+              addDynamicItem={addDynamicItem}
+              removeDynamicItem={removeDynamicItem}
+              updateDynamicItemField={updateDynamicItemField}
+              removeDynamicItemField={removeDynamicItemField}
+              customColumns={formData.customColumns}
+              setCustomColumns={setCustomColumns}
+              onInputChange={handleInputChange}
+            />
             <div className="flex gap-4 justify-end mt-6">
               <button
                 onClick={() => setWizardStep(1)}
@@ -322,40 +355,14 @@ export default function CreateBOM() {
                 onClick={() => setWizardStep(3)}
                 className="px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold text-sm"
               >
-                Next: Components →
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* ═══ STAGE 3: Components / Items ═══ */}
-        {wizardStep === 3 && (
-          <>
-            <ComponentsSection
-              components={formData.components}
-              onAddComponent={handleAddComponent}
-              onRemoveComponent={handleRemoveComponent}
-              onUpdateComponent={updateComponent}
-            />
-            <div className="flex gap-4 justify-end mt-6">
-              <button
-                onClick={() => setWizardStep(2)}
-                className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm"
-              >
-                ← Back
-              </button>
-              <button
-                onClick={() => setWizardStep(4)}
-                className="px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold text-sm"
-              >
                 Next: Review & Submit →
               </button>
             </div>
           </>
         )}
 
-        {/* ═══ STAGE 4: Review & Approval ═══ */}
-        {wizardStep === 4 && (
+        {/* ═══ STAGE 3: Review & Approval ═══ */}
+        {wizardStep === 3 && (
           <>
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
               <h2 className="text-xl font-bold text-gray-900 mb-6">Review & Submit</h2>
@@ -383,44 +390,31 @@ export default function CreateBOM() {
                 </div>
               </div>
 
-              {/* Dynamic Data Summary */}
-              {formData.dynamicData && Object.keys(formData.dynamicData).length > 0 && (
+              {/* Dynamic Items Summary (Both Template and Custom Spreadsheet) */}
+              {formData.dynamicItems && formData.dynamicItems.length > 0 && (
                 <div className="border-b border-gray-100 pb-5 mb-5">
-                  <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">Template Data</h3>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    {Object.entries(formData.dynamicData).map(([key, value]) => (
-                      <div key={key}>
-                        <span className="text-gray-500">{key}:</span> 
-                        <span className="font-medium text-gray-900 ml-1">
-                          {value === true ? 'Yes' : value === false ? 'No' : value || '—'}
-                        </span>
+                  <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">
+                    {formData.templateId ? 'Template Items' : 'Custom Items'} ({formData.dynamicItems.length})
+                  </h3>
+                  <div className="space-y-4">
+                    {formData.dynamicItems.map((item, index) => (
+                      <div key={item._id} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <h4 className="text-xs font-bold text-gray-400 uppercase mb-2">Item {index + 1}</h4>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                          {Object.entries(item).filter(([k]) => k !== '_id').map(([key, value]) => (
+                            <div key={key}>
+                              <span className="text-gray-500">{key}:</span> 
+                              <span className="font-medium text-gray-900 ml-1">
+                                {value === true ? 'Yes' : value === false ? 'No' : value || '—'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
-
-              {/* Components Summary */}
-              <div className="pb-2 mb-4">
-                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">
-                  Components ({formData.components.length})
-                </h3>
-                {formData.components.length > 0 ? (
-                  <div className="space-y-2">
-                    {formData.components.map((comp) => (
-                      <div key={comp.id} className="text-sm bg-gray-50 p-3 rounded-lg flex justify-between">
-                        <div>
-                          <span className="font-semibold text-gray-900">{comp.componentNumber}</span>
-                          <span className="text-gray-500 ml-2">{comp.description}</span>
-                        </div>
-                        <span className="text-gray-600">Qty: {comp.quantity} {comp.unitOfMeasure}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-400 italic">No components added</p>
-                )}
-              </div>
 
               {/* Workflow Info */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
@@ -432,9 +426,9 @@ export default function CreateBOM() {
               </div>
             </div>
 
-            <div className="flex gap-4 justify-end">
+            <div className="flex gap-4 justify-end mt-6">
               <button
-                onClick={() => setWizardStep(3)}
+                onClick={() => setWizardStep(formData.templateId ? 1 : 2)}
                 className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm"
               >
                 ← Back

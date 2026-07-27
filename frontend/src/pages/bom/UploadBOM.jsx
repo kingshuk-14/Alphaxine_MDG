@@ -24,23 +24,39 @@ export default function UploadBOM() {
 
   // ── OCR Review state ──
   const [reviewFields, setReviewFields] = useState([])
+  const [extractedDynamicItems, setExtractedDynamicItems] = useState(null)
   const [materialsList, setMaterialsList] = useState([])
   const [sessionId, setLocalSessionId] = useState(null)
   const [documentId, setLocalDocumentId] = useState(null)
   const [ocrConfidence, setOcrConfidence] = useState(0)
   const [confirming, setConfirming] = useState(false)
 
-  // ── Load materials list on mount for validation ──
+  // ── Template selection state ──
+  const [activeTemplates, setActiveTemplates] = useState([])
+  const [selectedTemplateId, setSelectedTemplateId] = useState('')
+  const [isLoadingTemplates, setIsLoadingTemplates] = useState(true)
+
+  // ── Load materials list & templates on mount ──
   useEffect(() => {
-    const loadMaterials = async () => {
+    const loadData = async () => {
       try {
-        const res = await bomAPI.getMaterials()
-        setMaterialsList(res.data || [])
+        const matRes = await bomAPI.getMaterials()
+        setMaterialsList(matRes.data || [])
       } catch (err) {
         console.warn('Could not load materials list for validation:', err)
       }
+
+      try {
+        const { templateAPI } = await import('../../utils/templateAPI')
+        const tplRes = await templateAPI.getActiveTemplates()
+        setActiveTemplates(tplRes.data || [])
+      } catch (err) {
+        console.warn('Could not load templates:', err)
+      } finally {
+        setIsLoadingTemplates(false)
+      }
     }
-    loadMaterials()
+    loadData()
   }, [])
 
   // ── File Handlers ──
@@ -84,7 +100,12 @@ export default function UploadBOM() {
         setUploadProgress(prev => Math.min(prev + 15, 85))
       }, 400)
 
-      const response = await fetch('/api/enhanced-upload/parse?domain=BOM', {
+      let url = '/api/enhanced-upload/parse?domain=BOM'
+      if (selectedTemplateId) {
+        url += `&templateId=${selectedTemplateId}`
+      }
+
+      const response = await fetch(url, {
         method: 'POST',
         body: formData
       })
@@ -105,8 +126,9 @@ export default function UploadBOM() {
         setLocalDocumentId(data.documentId)
         setSessionMeta(data.sessionId, data.documentId)
 
+        // If a template was selected and dynamic items are present, they are inside the preview
         // Fetch preview data for the review grid
-        await loadReviewData(data.sessionId)
+        await loadReviewData(data.sessionId, !!selectedTemplateId)
       } else {
         throw new Error('Server did not return a session ID. The document may not have parseable content.')
       }
@@ -137,8 +159,9 @@ export default function UploadBOM() {
       // Build review field rows from the preview fields
       const fields = preview.fields || {}
       const rows = Object.entries(fields).map(([fieldName, fieldData]) => {
-        const extractedVal = fieldData?.extractedValue != null ? String(fieldData.extractedValue) : ''
-        const currentVal = fieldData?.currentValue != null ? String(fieldData.currentValue) : ''
+        const extractedVal = fieldData?.extractedValue != null ? fieldData.extractedValue : ''
+        const currentVal = fieldData?.currentValue != null ? fieldData.currentValue : ''
+
         const confidence = fieldData?.confidence || 0
 
         // Validate material number against materials list
@@ -152,7 +175,7 @@ export default function UploadBOM() {
             status = 'error'
             suggestion = `"${currentVal}" not found in materials list`
           }
-        } else if (!currentVal || currentVal.trim() === '') {
+        } else if (!currentVal || (typeof currentVal === 'string' && currentVal.trim() === '') || (Array.isArray(currentVal) && currentVal.length === 0)) {
           status = 'warning'
           suggestion = 'Empty — requires manual entry'
         } else if (confidence < 0.7) {
@@ -172,7 +195,16 @@ export default function UploadBOM() {
         }
       })
 
-      setReviewFields(rows)
+      const standardRows = rows.filter(r => r.fieldName !== 'dynamicItems')
+      const dynamicItemsRow = rows.find(r => r.fieldName === 'dynamicItems')
+      
+      setReviewFields(standardRows)
+      if (dynamicItemsRow && Array.isArray(dynamicItemsRow.extractedValue)) {
+        setExtractedDynamicItems(dynamicItemsRow.extractedValue)
+      } else {
+        setExtractedDynamicItems(null)
+      }
+      
       setPhase(PHASE_REVIEW)
     } catch (err) {
       console.error('Preview load error:', err)
@@ -196,7 +228,7 @@ export default function UploadBOM() {
           status = 'error'
           suggestion = `"${newValue}" not found in materials list`
         }
-      } else if (!newValue || newValue.trim() === '') {
+      } else if (!newValue || (typeof newValue === 'string' && newValue.trim() === '') || (Array.isArray(newValue) && newValue.length === 0)) {
         status = 'warning'
         suggestion = 'Empty — requires manual entry'
       }
@@ -235,6 +267,10 @@ export default function UploadBOM() {
         correctedFields[field.fieldName] = field.currentValue
       }
 
+      if (extractedDynamicItems) {
+        correctedFields.dynamicItems = extractedDynamicItems
+      }
+
       // Resolve material ID if materialNumber was corrected
       if (correctedFields.materialNumber) {
         const mat = materialsList.find(
@@ -270,6 +306,50 @@ export default function UploadBOM() {
   }
 
   // ── Utility ──
+  const renderValue = (val) => {
+    if (Array.isArray(val)) {
+      if (val.length === 0) return <span className="italic text-gray-400">—</span>
+      
+      // Check if array of objects (like dynamicItems)
+      if (typeof val[0] === 'object' && val[0] !== null) {
+        const keys = Object.keys(val[0]).filter(k => k !== '_id')
+        return (
+          <div className="overflow-x-auto max-w-sm rounded border border-gray-200">
+            <table className="min-w-full divide-y divide-gray-200 text-xs">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-2 py-1 text-left text-gray-500 font-semibold w-8">#</th>
+                  {keys.map(k => (
+                    <th key={k} className="px-2 py-1 text-left text-gray-500 font-semibold">{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200 bg-white">
+                {val.map((item, i) => (
+                  <tr key={i}>
+                    <td className="px-2 py-1 text-gray-400">{i + 1}</td>
+                    {keys.map(k => (
+                      <td key={k} className="px-2 py-1 text-gray-700 whitespace-nowrap">
+                        {String(item[k] || '')}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      }
+      return val.join(', ')
+    }
+    
+    if (typeof val === 'object' && val !== null) {
+      return JSON.stringify(val)
+    }
+    
+    return val || <span className="italic text-gray-400">—</span>
+  }
+
   const formatFieldLabel = (name) => {
     return name
       .replace(/([A-Z])/g, ' $1')
@@ -317,6 +397,79 @@ export default function UploadBOM() {
         {/* ─── PHASE: UPLOAD ─── */}
         {phase === PHASE_UPLOAD && (
           <div className="space-y-6">
+            {/* Template Selection */}
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-blue-900 mb-1">BOM Template (Optional)</h2>
+              <p className="text-blue-700 text-sm mb-4">
+                Select a template to automatically map the columns of your uploaded file to the template fields.
+              </p>
+              
+              {isLoadingTemplates ? (
+                <div className="flex items-center gap-2 text-blue-600 text-sm">
+                  <div className="animate-spin w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full" />
+                  Loading templates...
+                </div>
+              ) : (
+                <select
+                  value={selectedTemplateId}
+                  onChange={(e) => setSelectedTemplateId(e.target.value)}
+                  className="w-full max-w-md px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+                >
+                  <option value="">-- No Template (Default Extraction) --</option>
+                  {activeTemplates.map(t => (
+                    <option key={t.id} value={t.id}>{t.templateName}</option>
+                  ))}
+                </select>
+              )}
+
+              {/* Template Columns Preview */}
+              {selectedTemplateId && (() => {
+                const template = activeTemplates.find(t => String(t.id) === String(selectedTemplateId))
+                if (template && template.fields && template.fields.length > 0) {
+                  return (
+                    <div className="mt-6 pt-4 border-t border-blue-200">
+                      <h3 className="text-sm font-bold text-blue-900 mb-2 flex items-center gap-2">
+                        Template Columns Preview
+                      </h3>
+                      <p className="text-xs text-blue-700 mb-3">
+                        When you upload a document, the rows will be automatically extracted into these columns.
+                      </p>
+                      <div className="overflow-x-auto bg-white rounded border border-blue-200 shadow-sm">
+                        <table className="min-w-full divide-y divide-blue-100 text-xs">
+                          <thead className="bg-blue-50">
+                            <tr>
+                              <th className="px-3 py-2 text-left font-bold text-blue-800 w-10">#</th>
+                              {template.fields.map(f => (
+                                <th key={f.id} className="px-3 py-2 text-left font-bold text-blue-800 whitespace-nowrap">
+                                  {f.fieldName}
+                                  {f.isRequired && <span className="text-red-500 ml-1">*</span>}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td className="px-3 py-3 text-gray-400 font-mono">1</td>
+                              <td colSpan={template.fields.length} className="px-3 py-3 text-gray-400 italic text-center bg-gray-50/50">
+                                Upload a file below to populate...
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="px-3 py-3 text-gray-400 font-mono">2</td>
+                              <td colSpan={template.fields.length} className="px-3 py-3 text-gray-400 italic text-center bg-gray-50/50">
+                                ...
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )
+                }
+                return null
+              })()}
+            </div>
+
             {/* Upload Card */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
               <h2 className="text-lg font-bold text-gray-900 mb-2">Upload Document</h2>
@@ -456,7 +609,7 @@ export default function UploadBOM() {
                     <tr key={field.fieldName} className={`transition-colors ${getStatusBg(field.status)}`}>
                       <td className="px-6 py-4 font-semibold text-gray-900">{field.label}</td>
                       <td className="px-6 py-4 text-gray-500 font-mono text-xs">
-                        {field.extractedValue || <span className="italic text-gray-400">—</span>}
+                        {renderValue(field.extractedValue)}
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
@@ -485,7 +638,7 @@ export default function UploadBOM() {
                           field.fieldName === 'materialNumber' ? (
                             <MaterialSelector
                               materials={materialsList}
-                              currentValue={field.currentValue}
+                              currentValue={typeof field.currentValue === 'string' ? field.currentValue : ''}
                               onSelect={(mat) => selectMaterialForField(idx, mat)}
                               onManualChange={(val) => updateFieldValue(idx, val)}
                               onCancel={() => toggleEditing(idx)}
@@ -494,7 +647,7 @@ export default function UploadBOM() {
                             <div className="flex gap-2">
                               <input
                                 type="text"
-                                defaultValue={field.currentValue}
+                                defaultValue={typeof field.currentValue === 'string' ? field.currentValue : ''}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') updateFieldValue(idx, e.target.value)
                                   if (e.key === 'Escape') toggleEditing(idx)
@@ -515,7 +668,7 @@ export default function UploadBOM() {
                           )
                         ) : (
                           <span className={`font-medium ${field.status === 'error' ? 'text-red-700' : 'text-gray-900'}`}>
-                            {field.currentValue || <span className="italic text-gray-400">—</span>}
+                            {renderValue(field.currentValue)}
                           </span>
                         )}
                       </td>
@@ -542,6 +695,42 @@ export default function UploadBOM() {
                 </div>
               )}
             </div>
+
+            {/* Dynamic Items Spreadsheet View */}
+            {extractedDynamicItems && extractedDynamicItems.length > 0 && (
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div className="bg-gray-50 border-b border-gray-200 px-6 py-4">
+                  <h3 className="text-sm font-bold text-gray-900">Extracted Template Rows</h3>
+                  <p className="text-xs text-gray-500">The following rows were automatically mapped from your document to the selected template.</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead className="bg-blue-50/30">
+                      <tr>
+                        <th className="px-6 py-3 text-left font-bold text-blue-800 text-xs uppercase tracking-wider w-12">#</th>
+                        {Object.keys(extractedDynamicItems[0]).filter(k => k !== '_id').map(key => (
+                          <th key={key} className="px-6 py-3 text-left font-bold text-blue-800 text-xs uppercase tracking-wider whitespace-nowrap">
+                            {key}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 bg-white">
+                      {extractedDynamicItems.map((item, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
+                          <td className="px-6 py-4 text-gray-400 font-mono text-xs">{idx + 1}</td>
+                          {Object.keys(extractedDynamicItems[0]).filter(k => k !== '_id').map(key => (
+                            <td key={key} className="px-6 py-4 text-gray-800 whitespace-nowrap">
+                              {item[key] || <span className="text-gray-300 italic">Empty</span>}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {/* Action Buttons */}
             <div className="flex items-center justify-between">

@@ -70,6 +70,13 @@ public class BOMChangeRequest {
     @Column(name = "dynamic_data", columnDefinition = "json")
     private Map<String, Object> dynamicData;
 
+    @OneToMany(mappedBy = "bomChangeRequest", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<BomDynamicItem> dynamicItems;
+
+    @Convert(converter = com.alphaxine.config.JsonListConverter.class)
+    @Column(name = "custom_columns", columnDefinition = "json")
+    private List<String> customColumns;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -225,5 +232,21 @@ public class BOMChangeRequest {
 
     public void setDynamicData(Map<String, Object> dynamicData) {
         this.dynamicData = dynamicData;
+    }
+
+    public List<BomDynamicItem> getDynamicItems() {
+        return dynamicItems;
+    }
+
+    public void setDynamicItems(List<BomDynamicItem> dynamicItems) {
+        this.dynamicItems = dynamicItems;
+    }
+
+    public List<String> getCustomColumns() {
+        return customColumns;
+    }
+
+    public void setCustomColumns(List<String> customColumns) {
+        this.customColumns = customColumns;
     }
 }

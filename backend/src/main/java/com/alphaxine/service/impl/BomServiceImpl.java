@@ -67,11 +67,35 @@ public class BomServiceImpl implements BomService {
         bomChangeRequest.setUnrecognizedNotes(bomDTO.getUnrecognizedNotes());
 
         if (bomDTO.getTemplateId() != null) {
-            dynamicValidationService.validatePayload(bomDTO.getTemplateId(), bomDTO.getDynamicData());
             BomTemplate template = bomTemplateRepository.findById(bomDTO.getTemplateId())
                     .orElseThrow(() -> new IllegalArgumentException("Template not found"));
             bomChangeRequest.setBomTemplate(template);
             bomChangeRequest.setDynamicData(bomDTO.getDynamicData());
+
+            if (bomDTO.getDynamicItems() != null && !bomDTO.getDynamicItems().isEmpty()) {
+                List<BomDynamicItem> dynamicItems = bomDTO.getDynamicItems().stream().map(itemData -> {
+                    BomDynamicItem item = new BomDynamicItem();
+                    item.setBomChangeRequest(bomChangeRequest);
+                    item.setItemData(itemData);
+                    return item;
+                }).collect(Collectors.toList());
+                bomChangeRequest.setDynamicItems(dynamicItems);
+            }
+        } else {
+            // Manual workflow: custom columns and items
+            if (bomDTO.getCustomColumns() != null && !bomDTO.getCustomColumns().isEmpty()) {
+                bomChangeRequest.setCustomColumns(bomDTO.getCustomColumns());
+            }
+
+            if (bomDTO.getDynamicItems() != null && !bomDTO.getDynamicItems().isEmpty()) {
+                List<BomDynamicItem> dynamicItems = bomDTO.getDynamicItems().stream().map(itemData -> {
+                    BomDynamicItem item = new BomDynamicItem();
+                    item.setBomChangeRequest(bomChangeRequest);
+                    item.setItemData(itemData);
+                    return item;
+                }).collect(Collectors.toList());
+                bomChangeRequest.setDynamicItems(dynamicItems);
+            }
         }
         
         if (bomDTO.getPartId() != null) {
@@ -352,8 +376,18 @@ public class BomServiceImpl implements BomService {
 
         if (bom.getBomTemplate() != null) {
             dto.setTemplateId(bom.getBomTemplate().getId());
+        } else {
+            dto.setCustomColumns(bom.getCustomColumns());
         }
         dto.setDynamicData(bom.getDynamicData());
+        
+        if (bom.getDynamicItems() != null) {
+            dto.setDynamicItems(bom.getDynamicItems().stream()
+                .map(BomDynamicItem::getItemData)
+                .collect(Collectors.toList()));
+        } else {
+            dto.setDynamicItems(new ArrayList<>());
+        }
         
         if (bom.getComponents() != null) {
             List<BOMComponentDTO> componentDTOs = bom.getComponents().stream()

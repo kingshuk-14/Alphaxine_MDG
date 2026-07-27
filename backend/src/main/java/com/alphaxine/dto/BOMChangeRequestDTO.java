@@ -22,7 +22,9 @@ public class BOMChangeRequestDTO {
     private String status;
     private Long templateId;
     private Map<String, Object> dynamicData;
+    private List<Map<String, Object>> dynamicItems;
     private List<BOMComponentDTO> components;
+    private List<String> customColumns;
 
     // Constructors
     public BOMChangeRequestDTO() {}
@@ -190,5 +192,21 @@ public class BOMChangeRequestDTO {
 
     public void setDynamicData(Map<String, Object> dynamicData) {
         this.dynamicData = dynamicData;
+    }
+
+    public List<Map<String, Object>> getDynamicItems() {
+        return dynamicItems;
+    }
+
+    public void setDynamicItems(List<Map<String, Object>> dynamicItems) {
+        this.dynamicItems = dynamicItems;
+    }
+
+    public List<String> getCustomColumns() {
+        return customColumns;
+    }
+
+    public void setCustomColumns(List<String> customColumns) {
+        this.customColumns = customColumns;
     }
 }

@@ -46,7 +46,7 @@ public class EnhancedUploadController {
             UUID documentId = documentStorageService.storeDocument(file, domain);
             
             // Step 3: Parse PDF and extract data
-            PDFParsingService.ParseResult parseResult = pdfParsingService.parsePDF(file, domain);
+            PDFParsingService.ParseResult parseResult = pdfParsingService.parsePDF(file, domain, templateId);
             
             // Step 4: Store parse results in SQL Server
             UUID parseId = documentStorageService.storeParseResult(documentId, parseResult, templateId);

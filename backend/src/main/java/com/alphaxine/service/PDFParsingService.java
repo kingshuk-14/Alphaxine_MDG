@@ -6,6 +6,7 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.InputStream;
 import java.io.File;
@@ -28,6 +29,9 @@ public class PDFParsingService {
 
     @Value("${pdf.parsing.temp-dir:C:/Users/SUBHANKAR/.gemini/antigravity-ide/scratch/pdf-parser}")
     private String tempDir;
+
+    @Autowired
+    private com.alphaxine.repository.BomTemplateRepository bomTemplateRepository;
 
     private static final Map<String, Pattern> FIELD_PATTERNS = new HashMap<>();
 
@@ -54,8 +58,8 @@ public class PDFParsingService {
     /**
      * Parse PDF document and extract structured data
      */
-    public ParseResult parsePDF(MultipartFile file, String domain) throws Exception {
-        log.info("Parsing document: {}, domain: {}", file.getOriginalFilename(), domain);
+    public ParseResult parsePDF(MultipartFile file, String domain, String templateIdStr) throws Exception {
+        log.info("Parsing document: {}, domain: {}, template: {}", file.getOriginalFilename(), domain, templateIdStr);
         
         ParseResult result = new ParseResult();
         result.setDomain(domain);
@@ -64,33 +68,55 @@ public class PDFParsingService {
         
         String filename = file.getOriginalFilename() != null ? file.getOriginalFilename().toLowerCase() : "";
         
-        try {
-            String text = null;
-            
-            if (filename.endsWith(".pdf")) {
-                try (PDDocument document = org.apache.pdfbox.Loader.loadPDF(file.getBytes())) {
-                    
-                    PDFTextStripper stripper = new PDFTextStripper();
-                    text = stripper.getText(document);
-                    
-                    log.debug("Extracted text length: {} characters", text != null ? text.length() : 0);
-                    
-                    if (text == null || text.trim().length() < 100) {
-                        text = performOCR(document);
-                        log.info("Extracted text length after OCR fallback: {} characters", text.length());
-                    }
-                }
-            } else if (filename.endsWith(".csv") || filename.endsWith(".txt")) {
-                text = new String(file.getBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                log.debug("Extracted text from CSV/TXT, length: {}", text.length());
-            } else {
-                // Unsupported for extraction, return empty string so it passes through without crashing
-                log.info("File type not supported for text extraction, bypassing extraction.");
-                text = "";
+        // Fetch Template if provided
+        com.alphaxine.model.BomTemplate template = null;
+        if (templateIdStr != null && !templateIdStr.trim().isEmpty()) {
+            try {
+                Long tid = Long.parseLong(templateIdStr);
+                template = bomTemplateRepository.findById(tid).orElse(null);
+            } catch (NumberFormatException e) {
+                log.warn("Invalid templateId format: {}", templateIdStr);
             }
+        }
+        
+        try {
+            Map<String, ExtractedField> extractedFields = new LinkedHashMap<>();
+            List<Map<String, String>> templateDynamicItems = new ArrayList<>();
             
-            // Extract fields based on domain
-            Map<String, ExtractedField> extractedFields = extractFields(text, domain);
+            // If Excel file
+            if (filename.endsWith(".xlsx") || filename.endsWith(".xls")) {
+                if (template != null) {
+                    templateDynamicItems = parseExcelWithTemplate(file, template);
+                    if (!templateDynamicItems.isEmpty()) {
+                        ExtractedField field = new ExtractedField();
+                        field.setFieldName("dynamicItems");
+                        field.setExtractedValue(templateDynamicItems);
+                        field.setConfidence(1.0);
+                        extractedFields.put("dynamicItems", field);
+                    }
+                } else {
+                    log.info("Excel parsing requires a template currently. Bypassing extraction.");
+                }
+            } else {
+                // PDF or CSV/TXT
+                String text = null;
+                if (filename.endsWith(".pdf")) {
+                    try (PDDocument document = org.apache.pdfbox.Loader.loadPDF(file.getBytes())) {
+                        PDFTextStripper stripper = new PDFTextStripper();
+                        text = stripper.getText(document);
+                        
+                        if (text == null || text.trim().length() < 100) {
+                            text = performOCR(document);
+                        }
+                    }
+                } else if (filename.endsWith(".csv") || filename.endsWith(".txt")) {
+                    text = new String(file.getBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                } else {
+                    text = "";
+                }
+                
+                extractedFields = extractFields(text, domain);
+            }
             
             result.setFieldsExtracted(extractedFields.size());
             result.setExtractedData(extractedFields);
@@ -111,9 +137,6 @@ public class PDFParsingService {
             result.setParseStatus("COMPLETED");
             result.setConfidenceScore(calculateOverallConfidence(extractedFields));
             
-            log.info("Document parsing completed: {} fields extracted, {} mapped", 
-                result.getFieldsExtracted(), result.getFieldsMapped());
-                
             return result;
         } catch (Exception e) {
             log.error("Failed to parse document", e);
@@ -123,6 +146,85 @@ public class PDFParsingService {
         }
     }
     
+    private List<Map<String, String>> parseExcelWithTemplate(MultipartFile file, com.alphaxine.model.BomTemplate template) throws Exception {
+        List<Map<String, String>> dynamicItems = new ArrayList<>();
+        
+        try (InputStream is = file.getInputStream();
+             org.apache.poi.ss.usermodel.Workbook workbook = org.apache.poi.ss.usermodel.WorkbookFactory.create(is)) {
+             
+            org.apache.poi.ss.usermodel.Sheet sheet = workbook.getSheetAt(0);
+            
+            // Find header row
+            int headerRowIndex = -1;
+            Map<Integer, String> colIndexToFieldName = new HashMap<>();
+            
+            for (int i = 0; i <= sheet.getLastRowNum() && i < 20; i++) {
+                org.apache.poi.ss.usermodel.Row row = sheet.getRow(i);
+                if (row == null) continue;
+                
+                int matchCount = 0;
+                for (int c = 0; c < row.getLastCellNum(); c++) {
+                    org.apache.poi.ss.usermodel.Cell cell = row.getCell(c);
+                    if (cell == null) continue;
+                    
+                    String cellValue = org.apache.poi.ss.usermodel.DataFormatter.class.newInstance().formatCellValue(cell).trim().toLowerCase();
+                    if (cellValue.isEmpty()) continue;
+                    
+                    // Check against template fields
+                    for (com.alphaxine.model.TemplateField field : template.getFields()) {
+                        String fieldName = field.getFieldName().trim().toLowerCase();
+                        if (fieldName.isEmpty()) continue;
+                        
+                        // Strict enough match to avoid false positives on short strings
+                        if (cellValue.equals(fieldName) || 
+                            cellValue.contains(fieldName) || 
+                            (cellValue.length() >= 4 && fieldName.contains(cellValue))) {
+                            matchCount++;
+                            colIndexToFieldName.put(c, field.getFieldName());
+                            break;
+                        }
+                    }
+                }
+                
+                if (matchCount > 0) {
+                    headerRowIndex = i;
+                    break;
+                }
+            }
+            
+            if (headerRowIndex == -1 || colIndexToFieldName.isEmpty()) {
+                log.warn("Could not find matching headers for template in Excel file.");
+                return dynamicItems;
+            }
+            
+            // Extract rows
+            org.apache.poi.ss.usermodel.DataFormatter formatter = new org.apache.poi.ss.usermodel.DataFormatter();
+            for (int i = headerRowIndex + 1; i <= sheet.getLastRowNum(); i++) {
+                org.apache.poi.ss.usermodel.Row row = sheet.getRow(i);
+                if (row == null) continue;
+                
+                Map<String, String> item = new HashMap<>();
+                boolean hasData = false;
+                
+                for (Map.Entry<Integer, String> entry : colIndexToFieldName.entrySet()) {
+                    org.apache.poi.ss.usermodel.Cell cell = row.getCell(entry.getKey());
+                    String value = "";
+                    if (cell != null) {
+                        value = formatter.formatCellValue(cell).trim();
+                        if (!value.isEmpty()) hasData = true;
+                    }
+                    item.put(entry.getValue(), value);
+                }
+                
+                if (hasData) {
+                    dynamicItems.add(item);
+                }
+            }
+        }
+        
+        return dynamicItems;
+    }
+
     private Map<String, ExtractedField> extractFields(String text, String domain) {
         Map<String, ExtractedField> fields = new LinkedHashMap<>();
         String remainingText = text;
@@ -279,6 +381,11 @@ public class PDFParsingService {
         // Stage 3: Components
         if (extracted.containsKey("components")) {
             mapped.put("components", extracted.get("components").getExtractedValue());
+        }
+        
+        // Dynamic Template Items (from Excel or mapping)
+        if (extracted.containsKey("dynamicItems")) {
+            mapped.put("dynamicItems", extracted.get("dynamicItems").getExtractedValue());
         }
         
         if (extracted.containsKey("unrecognizedNotes")) {

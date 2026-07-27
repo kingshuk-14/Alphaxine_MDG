@@ -16,7 +16,8 @@ const initialFormData = {
   changeExplanation: '',
   components: [],
   templateId: '',
-  dynamicData: {}
+  dynamicItems: [],
+  customColumns: ['Component Number', 'Description', 'Quantity', 'Unit of Measure']
 }
 
 export const useBOMStore = create(
@@ -51,28 +52,54 @@ export const useBOMStore = create(
       }
     })),
 
-  setDynamicDataField: (field, value) =>
+  addDynamicItem: (itemData) =>
     set((state) => ({
       formData: {
         ...state.formData,
-        dynamicData: {
-          ...state.formData.dynamicData,
-          [field]: value
-        }
+        dynamicItems: [...(state.formData.dynamicItems || []), { _id: Date.now(), ...itemData }]
       }
     })),
 
-  removeDynamicDataField: (field) =>
-    set((state) => {
-      const newDynamicData = { ...state.formData.dynamicData }
-      delete newDynamicData[field]
-      return {
-        formData: {
-          ...state.formData,
-          dynamicData: newDynamicData
-        }
+  removeDynamicItem: (itemId) =>
+    set((state) => ({
+      formData: {
+        ...state.formData,
+        dynamicItems: (state.formData.dynamicItems || []).filter(item => item._id !== itemId)
       }
-    }),
+    })),
+
+  updateDynamicItemField: (itemId, field, value) =>
+    set((state) => ({
+      formData: {
+        ...state.formData,
+        dynamicItems: (state.formData.dynamicItems || []).map(item =>
+          item._id === itemId ? { ...item, [field]: value } : item
+        )
+      }
+    })),
+
+  removeDynamicItemField: (itemId, field) =>
+    set((state) => ({
+      formData: {
+        ...state.formData,
+        dynamicItems: (state.formData.dynamicItems || []).map(item => {
+          if (item._id === itemId) {
+            const newItem = { ...item }
+            delete newItem[field]
+            return newItem
+          }
+          return item
+        })
+      }
+    })),
+
+  setCustomColumns: (columns) =>
+    set((state) => ({
+      formData: {
+        ...state.formData,
+        customColumns: columns
+      }
+    })),
 
   setFormObject: (data) =>
     set(() => ({

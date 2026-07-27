@@ -115,13 +115,13 @@ export default function GeneralInformation({ formData, onInputChange }) {
     <div className="bg-blue-50 border border-blue-100 rounded-lg shadow-sm p-6">
       <div className="flex justify-between items-start mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-blue-900 mb-1">BOM Template (Required)</h2>
-          <p className="text-sm text-blue-700">Select a template to load the required dynamic fields for this BOM type.</p>
+          <h2 className="text-xl font-semibold text-blue-900 mb-1">BOM Template (Optional)</h2>
+          <p className="text-sm text-blue-700">Select a template to build your BOM items.</p>
         </div>
       </div>
       
       <div className="mb-6">
-        <label className="block text-sm font-bold text-blue-900 mb-2">Select Template *</label>
+        <label className="block text-sm font-bold text-blue-900 mb-2">Select Template</label>
         {isLoadingTemplates ? (
           <div className="flex items-center gap-2 text-blue-600">
             <Loader2 size={18} className="animate-spin" /> Loading templates...
@@ -131,7 +131,6 @@ export default function GeneralInformation({ formData, onInputChange }) {
             value={templateId || ''}
             onChange={(e) => onInputChange('templateId', e.target.value ? Number(e.target.value) : '')}
             className="w-full max-w-md px-4 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            required
           >
             <option value="">-- Choose a template --</option>
             {activeTemplates.map(t => (
@@ -143,158 +142,106 @@ export default function GeneralInformation({ formData, onInputChange }) {
 
       {selectedTemplateSchema && selectedTemplateSchema.fields && selectedTemplateSchema.fields.length > 0 && (
         <div className="border-t border-blue-200 pt-6 mt-2">
-          <h3 className="text-sm font-bold text-blue-900 uppercase tracking-wide mb-4">Template Fields</h3>
-          <div className="grid grid-cols-2 gap-6 bg-white p-5 rounded-lg border border-blue-100 shadow-sm">
-            {selectedTemplateSchema.fields.map(field => (
-              <div key={field.id} className={field.dataType === 'STRING' ? 'col-span-2' : ''}>
-                <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1">
-                  {field.fieldName}
-                  {field.isRequired && <span className="text-red-500">*</span>}
-                </label>
-                
-                {field.dataType === 'BOOLEAN' ? (
-                  <select
-                    value={dynamicData[field.fieldName] !== undefined ? String(dynamicData[field.fieldName]) : ''}
-                    onChange={(e) => setDynamicDataField(field.fieldName, e.target.value === 'true' ? true : e.target.value === 'false' ? false : '')}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required={field.isRequired}
-                  >
-                    <option value="">Select Option</option>
-                    <option value="true">Yes / True</option>
-                    <option value="false">No / False</option>
-                  </select>
-                ) : field.dataType === 'DATE' ? (
-                  <input
-                    type="date"
-                    value={dynamicData[field.fieldName] || ''}
-                    onChange={(e) => setDynamicDataField(field.fieldName, e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required={field.isRequired}
-                  />
-                ) : field.dataType === 'INTEGER' || field.dataType === 'DECIMAL' ? (
-                  <input
-                    type="number"
-                    step={field.dataType === 'DECIMAL' ? 'any' : '1'}
-                    value={dynamicData[field.fieldName] || ''}
-                    onChange={(e) => setDynamicDataField(field.fieldName, e.target.value ? Number(e.target.value) : '')}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required={field.isRequired}
-                  />
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h3 className="text-sm font-bold text-blue-900 uppercase tracking-wide">Template Items</h3>
+              <p className="text-xs text-blue-700">Add multiple items based on this template</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => useBOMStore.getState().addDynamicItem({})}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
+            >
+              + Add Item
+            </button>
+          </div>
+
+          <div className="overflow-x-auto border border-blue-200 rounded-lg shadow-sm">
+            <table className="min-w-full divide-y divide-blue-200 bg-white text-sm">
+              <thead className="bg-blue-50">
+                <tr>
+                  <th scope="col" className="px-4 py-3 text-left font-semibold text-blue-900 border-r border-blue-200 w-12 text-center">#</th>
+                  {selectedTemplateSchema.fields.map(field => (
+                    <th key={field.id} scope="col" className="px-4 py-3 text-left font-semibold text-blue-900 border-r border-blue-200 min-w-[150px]">
+                      {field.fieldName} {field.isRequired && <span className="text-red-500">*</span>}
+                    </th>
+                  ))}
+                  <th scope="col" className="px-4 py-3 text-center font-semibold text-blue-900 w-16">Act</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {(!formData.dynamicItems || formData.dynamicItems.length === 0) ? (
+                  <tr>
+                    <td colSpan={selectedTemplateSchema.fields.length + 2} className="px-4 py-8 text-center text-gray-500 italic">
+                      No items added yet. Click "+ Add Item" to start.
+                    </td>
+                  </tr>
                 ) : (
-                  <input
-                    type="text"
-                    value={dynamicData[field.fieldName] || ''}
-                    onChange={(e) => setDynamicDataField(field.fieldName, e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required={field.isRequired}
-                  />
+                  formData.dynamicItems.map((item, index) => (
+                    <tr key={item._id} className="hover:bg-blue-50/50 transition-colors">
+                      <td className="px-4 py-2 border-r border-gray-200 text-center text-gray-400 font-medium bg-gray-50/50">
+                        {index + 1}
+                      </td>
+                      {selectedTemplateSchema.fields.map(field => (
+                        <td key={field.id} className="px-2 py-2 border-r border-gray-200 align-top">
+                          {field.dataType === 'BOOLEAN' ? (
+                            <select
+                              value={item[field.fieldName] !== undefined ? String(item[field.fieldName]) : ''}
+                              onChange={(e) => useBOMStore.getState().updateDynamicItemField(item._id, field.fieldName, e.target.value === 'true' ? true : e.target.value === 'false' ? false : '')}
+                              className="w-full px-2 py-1.5 border border-transparent hover:border-gray-300 focus:border-blue-500 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-transparent transition-all"
+                              required={field.isRequired}
+                            >
+                              <option value="">--</option>
+                              <option value="true">Yes</option>
+                              <option value="false">No</option>
+                            </select>
+                          ) : field.dataType === 'DATE' ? (
+                            <input
+                              type="date"
+                              value={item[field.fieldName] || ''}
+                              onChange={(e) => useBOMStore.getState().updateDynamicItemField(item._id, field.fieldName, e.target.value)}
+                              className="w-full px-2 py-1.5 border border-transparent hover:border-gray-300 focus:border-blue-500 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-transparent transition-all"
+                              required={field.isRequired}
+                            />
+                          ) : field.dataType === 'INTEGER' || field.dataType === 'DECIMAL' ? (
+                            <input
+                              type="number"
+                              step={field.dataType === 'DECIMAL' ? 'any' : '1'}
+                              value={item[field.fieldName] || ''}
+                              onChange={(e) => useBOMStore.getState().updateDynamicItemField(item._id, field.fieldName, e.target.value ? Number(e.target.value) : '')}
+                              className="w-full px-2 py-1.5 border border-transparent hover:border-gray-300 focus:border-blue-500 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-transparent transition-all"
+                              required={field.isRequired}
+                            />
+                          ) : (
+                            <input
+                              type="text"
+                              value={item[field.fieldName] || ''}
+                              onChange={(e) => useBOMStore.getState().updateDynamicItemField(item._id, field.fieldName, e.target.value)}
+                              className="w-full px-2 py-1.5 border border-transparent hover:border-gray-300 focus:border-blue-500 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-transparent transition-all"
+                              required={field.isRequired}
+                            />
+                          )}
+                        </td>
+                      ))}
+                      <td className="px-4 py-2 text-center align-middle">
+                        <button
+                          type="button"
+                          onClick={() => useBOMStore.getState().removeDynamicItem(item._id)}
+                          className="text-gray-400 hover:text-red-600 p-1.5 rounded hover:bg-red-50 transition-colors"
+                          title="Remove Row"
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))
                 )}
-              </div>
-            ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
-
-      {/* CUSTOM FIELDS SECTION */}
-      {selectedTemplateSchema && (
-        <CustomFieldsSection 
-          dynamicData={dynamicData} 
-          schemaFields={selectedTemplateSchema.fields || []}
-        />
-      )}
     </div>
-    </div>
-  )
-}
-
-function CustomFieldsSection({ dynamicData, schemaFields }) {
-  const setDynamicDataField = useBOMStore(state => state.setDynamicDataField)
-  const removeDynamicDataField = useBOMStore(state => state.removeDynamicDataField)
-  
-  const [newKey, setNewKey] = useState('')
-  const [newValue, setNewValue] = useState('')
-  
-  // Find fields that are in dynamicData but NOT in the schema
-  const templateFieldNames = schemaFields.map(f => f.fieldName)
-  const customFields = Object.keys(dynamicData).filter(key => !templateFieldNames.includes(key))
-
-  const handleAddCustomField = () => {
-    if (!newKey.trim()) return
-    setDynamicDataField(newKey.trim(), newValue)
-    setNewKey('')
-    setNewValue('')
-  }
-
-  return (
-    <div className="border-t border-blue-200 pt-6 mt-6">
-      <h3 className="text-sm font-bold text-blue-900 uppercase tracking-wide mb-4">Custom Fields</h3>
-      <p className="text-xs text-blue-700 mb-4">Add one-off fields that apply specifically to this upload record.</p>
-      
-      <div className="bg-white p-5 rounded-lg border border-blue-100 shadow-sm space-y-4">
-        {/* Render existing custom fields */}
-        {customFields.length > 0 ? (
-          <div className="space-y-3 mb-6">
-            {customFields.map(key => (
-              <div key={key} className="flex items-center gap-3 bg-gray-50 p-3 rounded border border-gray-200">
-                <div className="flex-1">
-                  <span className="text-xs font-bold text-gray-500 uppercase block mb-1">Field Name</span>
-                  <div className="font-medium text-gray-900">{key}</div>
-                </div>
-                <div className="flex-1">
-                  <span className="text-xs font-bold text-gray-500 uppercase block mb-1">Value</span>
-                  <input
-                    type="text"
-                    value={dynamicData[key] || ''}
-                    onChange={(e) => setDynamicDataField(key, e.target.value)}
-                    className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  />
-                </div>
-                <button
-                  onClick={() => removeDynamicDataField(key)}
-                  className="mt-5 p-2 text-red-500 hover:bg-red-50 rounded transition-colors"
-                  title="Remove Custom Field"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-sm text-gray-400 italic mb-4">No custom fields added yet.</div>
-        )}
-
-        {/* Add new custom field */}
-        <div className="flex items-end gap-3 pt-4 border-t border-gray-100">
-          <div className="flex-1">
-            <label className="block text-xs font-bold text-gray-700 mb-1">New Field Name</label>
-            <input
-              type="text"
-              value={newKey}
-              onChange={(e) => setNewKey(e.target.value)}
-              placeholder="e.g. Supplier Notes"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div className="flex-1">
-            <label className="block text-xs font-bold text-gray-700 mb-1">Value</label>
-            <input
-              type="text"
-              value={newValue}
-              onChange={(e) => setNewValue(e.target.value)}
-              placeholder="Value"
-              onKeyDown={(e) => { if (e.key === 'Enter') handleAddCustomField() }}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <button
-            onClick={handleAddCustomField}
-            disabled={!newKey.trim()}
-            className="px-6 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            Add Field
-          </button>
-        </div>
-      </div>
     </div>
   )
 }

@@ -58,5 +58,21 @@ export const templateAPI = {
     })
     if (!response.ok) throw new Error('Failed to delete template')
     return response.json()
+  },
+
+  // Extract fields from uploaded PDF/Excel file
+  extractFields: async (file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    
+    const response = await fetch(`${API_BASE}/templates/extract-fields`, {
+      method: 'POST',
+      body: formData
+    })
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.message || 'Failed to extract fields')
+    }
+    return response.json()
   }
 }

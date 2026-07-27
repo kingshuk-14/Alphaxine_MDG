@@ -17,6 +17,24 @@ public class TemplateController {
     @Autowired
     private TemplateService templateService;
 
+    @Autowired
+    private com.alphaxine.service.TemplateExtractionService templateExtractionService;
+
+    @PostMapping("/extract-fields")
+    public ResponseEntity<Map<String, Object>> extractFields(@RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            List<com.alphaxine.dto.TemplateFieldDTO> fields = templateExtractionService.extractFields(file);
+            response.put("success", true);
+            response.put("data", fields);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "Failed to extract fields: " + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
     @PostMapping
     public ResponseEntity<Map<String, Object>> createTemplate(@RequestBody TemplateDTO dto) {
         try {
