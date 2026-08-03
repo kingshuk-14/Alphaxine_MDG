@@ -1,16 +1,243 @@
 package com.alphaxine.service.impl;
 
+import com.alphaxine.model.BOMChangeRequest;
+import com.alphaxine.model.GovernanceRule;
+import com.alphaxine.model.MaterialChangeRequest;
+import com.alphaxine.model.Vendor;
+import com.alphaxine.repository.BOMChangeRequestRepository;
+import com.alphaxine.repository.GovernanceRuleRepository;
+import com.alphaxine.repository.MaterialChangeRequestRepository;
+import com.alphaxine.repository.VendorRepository;
 import com.alphaxine.service.DashboardService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class DashboardServiceImpl implements DashboardService {
 
+    private static final int SLA_REVIEW_WINDOW_DAYS = 14;
+    private static final int ACTIVITY_FEED_LIMIT = 20;
+
+    @Autowired
+    private BOMChangeRequestRepository bomChangeRequestRepository;
+
+    @Autowired
+    private MaterialChangeRequestRepository materialChangeRequestRepository;
+
+    @Autowired
+    private VendorRepository vendorRepository;
+
+    @Autowired
+    private GovernanceRuleRepository governanceRuleRepository;
+
     @Override
     public Map<String, Object> getDashboardData() {
-        return new HashMap<>();
+        List<BOMChangeRequest> bomRequests = safeFindAll(bomChangeRequestRepository);
+        List<MaterialChangeRequest> materialRequests = safeFindAll(materialChangeRequestRepository);
+        List<Vendor> vendors = safeFindAll(vendorRepository);
+        List<GovernanceRule> rules = safeFindAll(governanceRuleRepository);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("kpis", buildKpis(bomRequests, materialRequests, vendors));
+        result.put("activityFeed", buildActivityFeed(bomRequests, materialRequests, vendors));
+        result.put("governanceAlerts", buildGovernanceAlerts(bomRequests, rules));
+        result.put("sampleDataFields", List.of("kpis.dataQualityScorePct", "kpis.erpSyncSuccessPct", "kpis.erpSyncHourly"));
+        return result;
+    }
+
+    // ------------------------------------------------------------------
+    // KPI Summary Cards (SRS 4.2)
+    // ------------------------------------------------------------------
+    private Map<String, Object> buildKpis(List<BOMChangeRequest> bomRequests,
+                                           List<MaterialChangeRequest> materialRequests,
+                                           List<Vendor> vendors) {
+        long activeBoms = bomRequests.stream().filter(r -> isApproved(r.getStatus())).count();
+
+        YearMonth thisMonth = YearMonth.now();
+        YearMonth lastMonth = thisMonth.minusMonths(1);
+        long approvedThisMonth = bomRequests.stream()
+                .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(thisMonth))
+                .count();
+        long approvedLastMonth = bomRequests.stream()
+                .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(lastMonth))
+                .count();
+        int activeBomsTrendPct = approvedLastMonth == 0 ? 0
+                : (int) Math.round(((approvedThisMonth - approvedLastMonth) / (double) approvedLastMonth) * 100);
+
+        long pendingBom = bomRequests.stream().filter(r -> isPending(r.getStatus())).count();
+        long pendingMaterial = materialRequests.stream().filter(r -> isPending(r.getStatus())).count();
+        long pendingVendor = vendors.stream().filter(v -> isPending(v.getStatus())).count();
+        long pendingApprovals = pendingBom + pendingMaterial + pendingVendor;
+
+        Map<String, Object> kpis = new LinkedHashMap<>();
+        kpis.put("activeBoms", activeBoms);
+        kpis.put("activeBomsTrendPct", activeBomsTrendPct);
+        kpis.put("pendingApprovals", pendingApprovals);
+        kpis.put("dataQualityScorePct", 88.0); // sample — no DQ scoring table exists yet
+        kpis.put("dataQualityTargetPct", 98.0);
+        kpis.put("erpSyncSuccessPct", 96.0); // sample — no ERP sync monitor table exists yet
+        kpis.put("erpSyncHourly", List.of(62, 74, 70, 85, 90, 88, 97, 54)); // sample hourly sync success %, last hour dips
+        return kpis;
+    }
+
+    // ------------------------------------------------------------------
+    // Recent Master Data Activity Feed (SRS 4.3) — real, cross-domain
+    // ------------------------------------------------------------------
+    private List<Map<String, Object>> buildActivityFeed(List<BOMChangeRequest> bomRequests,
+                                                          List<MaterialChangeRequest> materialRequests,
+                                                          List<Vendor> vendors) {
+        List<Map<String, Object>> feed = new ArrayList<>();
+
+        for (BOMChangeRequest r : bomRequests) {
+            LocalDateTime ts = r.getUpdatedAt() != null ? r.getUpdatedAt() : r.getCreatedAt();
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("domain", "BOM");
+            entry.put("referenceId", r.getRequestId());
+            entry.put("action", String.format("BOM change request %s — %s", r.getRequestId(), displayStatus(r.getStatus())));
+            entry.put("user", "System");
+            entry.put("status", displayStatus(r.getStatus()));
+            entry.put("timestamp", ts);
+            entry.put("referenceLink", "/bom/change-requests");
+            feed.add(entry);
+        }
+
+        for (MaterialChangeRequest r : materialRequests) {
+            LocalDateTime ts = r.getUpdatedAt() != null ? r.getUpdatedAt() : r.getCreatedAt();
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("domain", "Material");
+            entry.put("referenceId", r.getRequestId());
+            entry.put("action", String.format("Material change request %s — %s", r.getRequestId(), displayStatus(r.getStatus())));
+            entry.put("user", "System");
+            entry.put("status", displayStatus(r.getStatus()));
+            entry.put("timestamp", ts);
+            entry.put("referenceLink", "/material/change-requests");
+            feed.add(entry);
+        }
+
+        for (Vendor v : vendors) {
+            LocalDateTime ts = v.getUpdatedAt() != null ? v.getUpdatedAt() : v.getCreatedAt();
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("domain", "Vendor");
+            entry.put("referenceId", v.getVendorNumber());
+            entry.put("action", String.format("Vendor %s — %s", v.getVendorNumber(), displayStatus(v.getStatus())));
+            entry.put("user", "System");
+            entry.put("status", displayStatus(v.getStatus()));
+            entry.put("timestamp", ts);
+            entry.put("referenceLink", "/vendor/change-requests");
+            feed.add(entry);
+        }
+
+        return feed.stream()
+                .filter(e -> e.get("timestamp") != null)
+                .sorted(Comparator.comparing((Map<String, Object> e) -> (LocalDateTime) e.get("timestamp")).reversed())
+                .limit(ACTIVITY_FEED_LIMIT)
+                .collect(Collectors.toList());
+    }
+
+    // ------------------------------------------------------------------
+    // Governance Alerts Panel (SRS 4.4) — built from real, currently-true
+    // conditions only. "Missing mandatory component weights" from the SRS
+    // example can't be checked yet (bom_components has no weight column),
+    // so it's intentionally not fabricated here.
+    // ------------------------------------------------------------------
+    private List<Map<String, Object>> buildGovernanceAlerts(List<BOMChangeRequest> bomRequests, List<GovernanceRule> rules) {
+        List<Map<String, Object>> alerts = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
+        List<BOMChangeRequest> pending = bomRequests.stream()
+                .filter(r -> isPending(r.getStatus()) && r.getCreatedAt() != null)
+                .collect(Collectors.toList());
+
+        long criticalPendingCount = pending.stream()
+                .filter(r -> "CRITICAL".equalsIgnoreCase(r.getPriority()))
+                .count();
+        if (criticalPendingCount > 0) {
+            Map<String, Object> alert = new LinkedHashMap<>();
+            alert.put("severity", "Critical");
+            alert.put("category", "Priority Escalation");
+            alert.put("description", String.format(
+                    "%d critical-priority BOM change request(s) are still awaiting approval.", criticalPendingCount));
+            alert.put("actionLabel", "Fix Issue →");
+            alert.put("actionLink", "/bom/change-requests");
+            alert.put("computedAt", now);
+            alerts.add(alert);
+        }
+
+        long overdueCount = pending.stream()
+                .filter(r -> ChronoUnit.DAYS.between(r.getCreatedAt(), now) > SLA_REVIEW_WINDOW_DAYS)
+                .count();
+        if (overdueCount > 0) {
+            Map<String, Object> alert = new LinkedHashMap<>();
+            alert.put("severity", "Warning");
+            alert.put("category", "SLA Breach");
+            alert.put("description", String.format(
+                    "%d BOM change request(s) have exceeded the %d-day review window.", overdueCount, SLA_REVIEW_WINDOW_DAYS));
+            alert.put("actionLabel", "View Queue →");
+            alert.put("actionLink", "/bom/change-requests");
+            alert.put("computedAt", now);
+            alerts.add(alert);
+        }
+
+        long activeCriticalRules = rules.stream()
+                .filter(r -> "ACTIVE".equalsIgnoreCase(r.getStatus()) && "CRITICAL".equalsIgnoreCase(r.getSeverity()))
+                .count();
+        if (activeCriticalRules > 0) {
+            Map<String, Object> alert = new LinkedHashMap<>();
+            alert.put("severity", "Warning");
+            alert.put("category", "Rule Violation");
+            alert.put("description", String.format(
+                    "%d critical-severity governance rule(s) are enforced platform-wide (rule count shown — no violation log exists yet).",
+                    activeCriticalRules));
+            alert.put("actionLabel", "View Scorecard →");
+            alert.put("actionLink", "/governance/rules");
+            alert.put("computedAt", now);
+            alert.put("proxy", true);
+            alerts.add(alert);
+        }
+
+        return alerts;
+    }
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+    private boolean isApproved(String status) {
+        return status != null && status.equalsIgnoreCase("APPROVED");
+    }
+
+    private boolean isRejected(String status) {
+        return status != null && status.equalsIgnoreCase("REJECTED");
+    }
+
+    private boolean isWithdrawn(String status) {
+        return status != null && status.equalsIgnoreCase("WITHDRAWN");
+    }
+
+    private boolean isPending(String status) {
+        return status != null && !isApproved(status) && !isRejected(status) && !isWithdrawn(status);
+    }
+
+    private String displayStatus(String status) {
+        if (status == null) return "Unknown";
+        String normalized = status.replace("_", " ").toLowerCase();
+        return normalized.substring(0, 1).toUpperCase() + normalized.substring(1);
+    }
+
+    private <T> List<T> safeFindAll(org.springframework.data.jpa.repository.JpaRepository<T, ?> repository) {
+        try {
+            return repository.findAll();
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
     }
 }
