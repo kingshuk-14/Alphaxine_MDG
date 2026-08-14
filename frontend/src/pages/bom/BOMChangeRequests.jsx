@@ -257,29 +257,29 @@ export default function BOMChangeRequests() {
                       </div>
                     </td>
                     <td className="px-6 py-5">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openViewModal(request)}
-                          className="p-2 text-gray-400 hover:text-blue-600 bg-gray-50 hover:bg-blue-50 rounded-lg transition-colors"
-                          title="View Details"
+                          className="px-4 py-1.5 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition font-bold text-sm"
+                          title="View details"
                         >
-                          <Eye size={18} />
+                          View Details
                         </button>
                         {request.status === 'SUBMITTED' && (
                           <>
                             <button
                               onClick={() => handleStatusChange(request.id, 'APPROVED')}
-                              className="p-2 text-gray-400 hover:text-green-600 bg-gray-50 hover:bg-green-50 rounded-lg transition-colors border border-transparent hover:border-green-100"
-                              title="Approve"
+                              className="px-4 py-1.5 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition font-bold text-sm"
+                              title="Approve request"
                             >
-                              <CheckCircle size={18} />
+                              Approve
                             </button>
                             <button
                               onClick={() => handleStatusChange(request.id, 'REJECTED')}
-                              className="p-2 text-gray-400 hover:text-red-600 bg-gray-50 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-100"
-                              title="Reject"
+                              className="px-4 py-1.5 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition font-bold text-sm"
+                              title="Reject request"
                             >
-                              <XCircle size={18} />
+                              Reject
                             </button>
                           </>
                         )}

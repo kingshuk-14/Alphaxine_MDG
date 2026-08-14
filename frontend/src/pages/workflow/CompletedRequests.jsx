@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { workflowAPI } from '../../utils/workflowAPI'
-import { Eye, CheckCircle, AlertCircle, X, DownloadCloud, Filter } from 'lucide-react'
+import { Eye, CheckCircle, AlertCircle, X, DownloadCloud, Filter, Download, Clock, Search, Package, Wrench, Upload, Building } from 'lucide-react'
 
 // Modal Component for Request Details
 const CompletedDetailModal = ({ isOpen, onClose, request }) => {
@@ -244,7 +244,7 @@ export default function CompletedRequests() {
   }
 
   const getTypeIcon = (type) => {
-    return type === 'MATERIAL' ? '📦' : type === 'BOM' ? '🔧' : '🏢'
+    return type === 'MATERIAL' ? <Package size={16} /> : type === 'BOM' ? <Wrench size={16} /> : <Building size={16} />
   }
 
   const getTypeBadgeColor = (type) => {
@@ -323,7 +323,7 @@ export default function CompletedRequests() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            📦 Material ({counts.material})
+            <Package size={16} className="inline mr-1" /> Material ({counts.material})
           </button>
           <button
             onClick={() => setFilterType('BOM')}
@@ -333,7 +333,7 @@ export default function CompletedRequests() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            🔧 BOM ({counts.bom})
+            <Wrench size={16} className="inline mr-1" /> BOM ({counts.bom})
           </button>
           <button
             onClick={() => setFilterType('VENDOR')}
@@ -343,7 +343,7 @@ export default function CompletedRequests() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            🏢 Vendor ({counts.vendor})
+            <Building size={16} className="inline mr-1" /> Vendor ({counts.vendor})
           </button>
         </div>
 
@@ -423,10 +423,10 @@ export default function CompletedRequests() {
                       <td className="px-6 py-4 whitespace-nowrap text-center">
                         <button
                           onClick={() => handleView(request)}
-                          className="inline-flex items-center gap-1 px-4 py-2 border border-green-300 text-green-600 rounded-lg hover:bg-green-50 transition font-medium text-sm"
+                          className="px-4 py-1.5 border-[1.5px] border-[#6366f1] text-[#6366f1] rounded-md hover:bg-[#6366f1]/10 transition font-bold text-sm"
                           title="View details"
                         >
-                          <Eye size={16} /> View Details
+                          View Details
                         </button>
                       </td>
                     </tr>

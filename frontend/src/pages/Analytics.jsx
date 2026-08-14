@@ -46,6 +46,8 @@ const FALLBACK_DATA = {
     warningViolations: 58,
     avgDataQualityPct: 96.4,
     dataQualityTargetPct: 98.0,
+    erpSyncSuccessPct: 98.5,
+    erpSyncSuccessTargetPct: 99.0,
   },
   bomCreationTrends: [
     { month: "Sep", created: 1150, approved: 1040 },
@@ -383,6 +385,14 @@ export default function Analytics() {
           }
           color="border-purple-500"
           link="/material/list"
+        />
+        <KpiCard
+          icon={Activity}
+          label="ERP Sync Success"
+          value={`${kpis.erpSyncSuccessPct || 100}%`}
+          sublabel={`Target: ${kpis.erpSyncSuccessTargetPct || 99}%`}
+          color="border-blue-500"
+          link="/settings"
         />
       </div>
 

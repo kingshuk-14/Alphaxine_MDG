@@ -54,6 +54,9 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     @Autowired
     private GovernanceRuleRepository governanceRuleRepository;
 
+    @Autowired
+    private com.alphaxine.repository.ErpSyncLogRepository erpSyncLogRepository;
+
     @Override
     public Map<String, Object> getAnalyticsData(String range, String domain) {
         String normalizedDomain = (domain == null || domain.isBlank()) ? "all" : domain.trim().toUpperCase(Locale.ROOT);
@@ -118,6 +121,14 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         kpis.put("warningViolations", warningCount);
         kpis.put("avgDataQualityPct", 96.4); // sample — see sampleDataFields
         kpis.put("dataQualityTargetPct", 98.0);
+        
+        long successfulSyncs = erpSyncLogRepository.countByStatus("SYNCED");
+        long failedSyncs = erpSyncLogRepository.countByStatus("FAILED");
+        long totalSyncs = successfulSyncs + failedSyncs;
+        double syncSuccessPct = totalSyncs == 0 ? 100.0 : ((double) successfulSyncs / totalSyncs) * 100.0;
+        kpis.put("erpSyncSuccessPct", Math.round(syncSuccessPct * 10.0) / 10.0);
+        kpis.put("erpSyncSuccessTargetPct", 99.0);
+        
         return kpis;
     }
 

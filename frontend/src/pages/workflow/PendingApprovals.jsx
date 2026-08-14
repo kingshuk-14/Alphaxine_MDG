@@ -4,7 +4,7 @@ import { materialAPI } from '../../utils/materialAPI'
 import { bomAPI } from '../../utils/bomAPI'
 import { bomUploadAPI } from '../../utils/bomUploadAPI'
 import { vendorAPI } from '../../utils/vendorAPI'
-import { Eye, CheckCircle, XCircle, Clock, AlertCircle, X, FileText, Upload } from 'lucide-react'
+import { Eye, CheckCircle, XCircle, Clock, AlertCircle, X, FileText, Search, Package, Wrench, Upload, Building } from 'lucide-react'
 
 // Modal Component for Request Details
 const PendingDetailModal = ({ isOpen, onClose, request }) => {
@@ -549,7 +549,7 @@ export default function PendingApprovals() {
   }
 
   const getTypeIcon = (type) => {
-    return type === 'MATERIAL' ? '📦' : type === 'BOM' ? '🔧' : type === 'BOM_UPLOAD' ? '📤' : '🏢'
+    return type === 'MATERIAL' ? <Package size={16} /> : type === 'BOM' ? <Wrench size={16} /> : type === 'BOM_UPLOAD' ? <Upload size={16} /> : <Building size={16} />
   }
 
   const getTypeBadgeColor = (type) => {
@@ -632,7 +632,7 @@ export default function PendingApprovals() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            📦 Material ({counts.material})
+            <Package size={16} className="inline mr-1" /> Material ({counts.material})
           </button>
           <button
             onClick={() => setFilterType('BOM')}
@@ -642,7 +642,7 @@ export default function PendingApprovals() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            🔧 BOM ({counts.bom})
+            <Wrench size={16} className="inline mr-1" /> BOM ({counts.bom})
           </button>
           <button
             onClick={() => setFilterType('BOM_UPLOAD')}
@@ -652,7 +652,7 @@ export default function PendingApprovals() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            📤 BOM Upload ({counts.bomUpload})
+            <Upload size={16} className="inline mr-1" /> BOM Upload ({counts.bomUpload})
           </button>
           <button
             onClick={() => setFilterType('VENDOR')}
@@ -662,7 +662,7 @@ export default function PendingApprovals() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            🏢 Vendor ({counts.vendor})
+            <Building size={16} className="inline mr-1" /> Vendor ({counts.vendor})
           </button>
         </div>
 
@@ -749,24 +749,24 @@ export default function PendingApprovals() {
                           <div className="flex items-center justify-center gap-2">
                             <button
                               onClick={() => handleView(request)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 border border-indigo-300 text-indigo-600 rounded-lg hover:bg-indigo-50 transition font-medium text-xs"
+                              className="px-4 py-1.5 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition font-bold text-sm"
                               title="View details"
                             >
-                              <Eye size={14} /> View
+                              View Details
                             </button>
                             <button
                               onClick={() => handleApprove(request)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 border border-green-300 text-green-600 rounded-lg hover:bg-green-50 transition font-medium text-xs"
+                              className="px-4 py-1.5 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition font-bold text-sm"
                               title="Approve request"
                             >
-                              <CheckCircle size={14} /> Approve
+                              Approve
                             </button>
                             <button
                               onClick={() => handleReject(request)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition font-medium text-xs"
+                              className="px-4 py-1.5 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition font-bold text-sm"
                               title="Reject request"
                             >
-                              <XCircle size={14} /> Reject
+                              Reject
                             </button>
                           </div>
                         </td>

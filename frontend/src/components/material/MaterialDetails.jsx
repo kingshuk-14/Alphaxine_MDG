@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import useMaterialStore from '../../store/useMaterialStore';
 import { materialAPI } from '../../utils/materialAPI';
+import { Package } from 'lucide-react';
 
 const MaterialDetails = ({ onNext }) => {
   const { formData, setFormData } = useMaterialStore();
@@ -51,7 +52,7 @@ const MaterialDetails = ({ onNext }) => {
     <div className="space-y-6">
       <div className="bg-blue-50 rounded-lg p-6 border border-blue-200">
         <div className="flex items-start gap-3">
-          <div className="text-2xl">🏭</div>
+          <div className="text-blue-600 mt-1"><Package size={24} /></div>
           <div>
             <h3 className="font-semibold text-blue-900">Material Details</h3>
             <p className="text-sm text-blue-700 mt-1">Basic information for the material record</p>

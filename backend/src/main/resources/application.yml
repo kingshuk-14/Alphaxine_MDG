@@ -42,9 +42,9 @@ spring:
       max-file-size: 25MB
       max-request-size: 25MB
   datasource:
-    url: jdbc:mysql://localhost:3306/alphaxine
+    url: jdbc:mysql://localhost:3306/alphaxine_mdg
     username: root
-    password: password
+    password: Mababa@0000
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 10
@@ -95,3 +95,12 @@ autofill:
     bom: BOM_DEFAULT_TEMPLATE
     material: MATERIAL_DEFAULT_TEMPLATE
     vendor: VENDOR_DEFAULT_TEMPLATE
+
+# ERP Integration Configuration
+erp:
+  integration:
+    base-url: http://localhost:8085/api
+    timeout: 5000
+    endpoints:
+      vendors: /vendors
+      materials: /materials

@@ -15,10 +15,12 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/vendor")
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000", "http://localhost:5174"})
 @RequiredArgsConstructor
 public class VendorController {
 
     private final VendorService vendorService;
+    private final com.alphaxine.service.ErpIntegrationService erpIntegrationService;
 
     @PostMapping("/create")
     public ResponseEntity<Vendor> createVendor(@RequestBody Vendor vendor) {
@@ -88,6 +90,26 @@ public class VendorController {
     @PostMapping("/request/{vendorNumber}/reject")
     public ResponseEntity<Map<String, Object>> rejectVendorRequest(@PathVariable String vendorNumber) {
         return ResponseEntity.ok(vendorService.updateStatusByVendorNumber(vendorNumber, "REJECTED"));
+    }
+
+    @PostMapping("/sync-from-erp")
+    public ResponseEntity<Map<String, Object>> syncFromErp() {
+        try {
+            List<Vendor> synced = erpIntegrationService.syncVendorsFromErp();
+            return ResponseEntity.ok(Map.of("success", true, "message", "Synced " + synced.size() + " vendors from ERP"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/sync-to-erp")
+    public ResponseEntity<Map<String, Object>> syncToErp() {
+        try {
+            erpIntegrationService.syncVendorsToErp();
+            return ResponseEntity.ok(Map.of("success", true, "message", "Pushed vendors to ERP"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+        }
     }
 }
 

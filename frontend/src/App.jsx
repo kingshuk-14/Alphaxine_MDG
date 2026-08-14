@@ -22,6 +22,7 @@ import PendingApprovals from "./pages/workflow/PendingApprovals";
 import CompletedRequests from "./pages/workflow/CompletedRequests";
 import ChangeDocuments from "./pages/workflow/ChangeDocuments";
 import Rules from "./pages/governance/Rules";
+import RuleManagement from "./pages/settings/RuleManagement";
 import ErpMonitor from "./pages/governance/ErpMonitor";
 import Settings from "./pages/Settings";
 
@@ -71,7 +72,7 @@ function App() {
             element={<ChangeDocuments />}
           />
           {/* Governance Routes */}
-          <Route path="/governance/rules" element={<Rules />} />
+          <Route path="/governance/rules" element={<RuleManagement />} />
           <Route path="/governance/erp-monitor" element={<ErpMonitor />} />
           {/* Settings Route */}
           <Route path="/settings" element={<Settings />} />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import useMaterialStore from '../../store/useMaterialStore';
+import { CheckCircle } from 'lucide-react';
 
 const MaterialSuccess = () => {
   const navigate = useNavigate();
@@ -13,7 +14,9 @@ const MaterialSuccess = () => {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <div className="text-6xl mb-4">✅</div>
+        <div className="flex justify-center mb-4 text-green-500">
+          <CheckCircle size={64} />
+        </div>
         <h2 className="text-3xl font-bold text-green-700">Material Request Submitted</h2>
         <p className="text-gray-600 mt-2">Your material change request has been successfully created</p>
       </div>

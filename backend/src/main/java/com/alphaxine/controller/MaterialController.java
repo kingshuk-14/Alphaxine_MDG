@@ -11,11 +11,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/material")
-@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000", "http://localhost:5174"})
 public class MaterialController {
 
     @Autowired
     private MaterialService materialService;
+
+    @Autowired
+    private com.alphaxine.service.ErpIntegrationService erpIntegrationService;
 
     @PostMapping("/create")
     public ResponseEntity<Map<String, Object>> createMaterialChangeRequest(@RequestBody MaterialChangeRequestDTO dto) {
@@ -167,6 +170,26 @@ public class MaterialController {
             errorResponse.put("success", false);
             errorResponse.put("message", e.getMessage());
             return ResponseEntity.badRequest().body(errorResponse);
+        }
+    }
+
+    @PostMapping("/sync-from-erp")
+    public ResponseEntity<Map<String, Object>> syncFromErp() {
+        try {
+            List<com.alphaxine.model.MaterialChangeRequest> synced = erpIntegrationService.syncMaterialsFromErp();
+            return ResponseEntity.ok(Map.of("success", true, "message", "Synced " + synced.size() + " materials from ERP into Change Requests"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/sync-to-erp")
+    public ResponseEntity<Map<String, Object>> syncToErp() {
+        try {
+            erpIntegrationService.syncMaterialsToErp();
+            return ResponseEntity.ok(Map.of("success", true, "message", "Pushed materials to ERP"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         }
     }
 }

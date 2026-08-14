@@ -103,7 +103,17 @@ public class DashboardServiceImpl implements DashboardService {
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("domain", "BOM");
             entry.put("referenceId", r.getRequestId());
-            entry.put("action", String.format("BOM change request %s — %s", r.getRequestId(), displayStatus(r.getStatus())));
+            
+            String bomName = "Unknown Part";
+            if (r.getPart() != null && r.getPart().getPartName() != null) {
+                bomName = r.getPart().getPartName();
+            } else if (r.getMaterial() != null && r.getMaterial().getMaterialName() != null) {
+                bomName = r.getMaterial().getMaterialName();
+            } else if (r.getBomTemplate() != null && r.getBomTemplate().getTemplateName() != null) {
+                bomName = r.getBomTemplate().getTemplateName();
+            }
+            
+            entry.put("action", String.format("submitted BOM change for %s", bomName));
             entry.put("user", "System");
             entry.put("status", displayStatus(r.getStatus()));
             entry.put("timestamp", ts);
@@ -116,7 +126,7 @@ public class DashboardServiceImpl implements DashboardService {
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("domain", "Material");
             entry.put("referenceId", r.getRequestId());
-            entry.put("action", String.format("Material change request %s — %s", r.getRequestId(), displayStatus(r.getStatus())));
+            entry.put("action", String.format("requested material change for %s", r.getMaterialName() != null ? r.getMaterialName() : r.getMaterialNumber()));
             entry.put("user", "System");
             entry.put("status", displayStatus(r.getStatus()));
             entry.put("timestamp", ts);
@@ -129,7 +139,7 @@ public class DashboardServiceImpl implements DashboardService {
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("domain", "Vendor");
             entry.put("referenceId", v.getVendorNumber());
-            entry.put("action", String.format("Vendor %s — %s", v.getVendorNumber(), displayStatus(v.getStatus())));
+            entry.put("action", String.format("synced vendor %s", v.getVendorName() != null ? v.getVendorName() : v.getVendorNumber()));
             entry.put("user", "System");
             entry.put("status", displayStatus(v.getStatus()));
             entry.put("timestamp", ts);

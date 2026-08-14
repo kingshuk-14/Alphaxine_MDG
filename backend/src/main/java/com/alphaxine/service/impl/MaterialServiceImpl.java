@@ -29,6 +29,12 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
     @Autowired
     private MaterialRepository materialRepository;
 
+    @Autowired
+    private com.alphaxine.repository.ErpSyncLogRepository erpSyncLogRepository;
+    
+    @Autowired
+    private com.alphaxine.service.DroolsRuleEngineService droolsRuleEngineService;
+
     @Override
     public MaterialChangeRequestDTO createMaterialChangeRequest(MaterialChangeRequestDTO dto) {
         // Generate unique request ID
@@ -58,6 +64,9 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
             UnitOfMeasure unitOfMeasure = unitOfMeasureRepository.findById(dto.getUnitOfMeasureId()).orElse(null);
             changeRequest.setUnitOfMeasure(unitOfMeasure);
         }
+
+        // Apply rules before saving
+        droolsRuleEngineService.fireRulesForEntity(changeRequest);
 
         MaterialChangeRequest savedChangeRequest = materialChangeRequestRepository.save(changeRequest);
         return entityToDto(savedChangeRequest);
@@ -104,8 +113,19 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
                     .isActive(true)
                     .build();
             
+            // Apply rules before saving
+            droolsRuleEngineService.fireRulesForEntity(material);
+
             Material savedMaterial = materialRepository.save(material);
             request.setMaterial(savedMaterial);
+
+            com.alphaxine.model.ErpSyncLog log = com.alphaxine.model.ErpSyncLog.builder()
+                    .entityType("MATERIAL")
+                    .entityId(savedMaterial.getId())
+                    .syncDirection("PUSH")
+                    .status("PENDING")
+                    .build();
+            erpSyncLogRepository.save(log);
         }
         
         MaterialChangeRequest saved = materialChangeRequestRepository.save(request);

@@ -108,31 +108,31 @@ export default function VendorChangeRequests() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => setSelectedRequest(req)}
+                          className="px-4 py-1.5 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition font-bold text-sm"
+                          title="View details"
+                        >
+                          View Details
+                        </button>
                         {req.status === 'PENDING' && (
                           <>
                             <button
                               onClick={() => handleAction(req.id, 'APPROVED')}
-                              className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition shadow-sm text-xs"
-                              title="Approve"
+                              className="px-4 py-1.5 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition font-bold text-sm"
+                              title="Approve request"
                             >
                               Approve
                             </button>
                             <button
                               onClick={() => handleAction(req.id, 'REJECTED')}
-                              className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition shadow-sm text-xs"
-                              title="Reject"
+                              className="px-4 py-1.5 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition font-bold text-sm"
+                              title="Reject request"
                             >
                               Reject
                             </button>
                           </>
                         )}
-                        <button
-                          onClick={() => setSelectedRequest(req)}
-                          className="px-3 py-1 border border-slate-200 text-slate-600 rounded hover:bg-slate-100 transition text-xs"
-                          title="View Details"
-                        >
-                          View
-                        </button>
                       </div>
                     </td>
                   </tr>

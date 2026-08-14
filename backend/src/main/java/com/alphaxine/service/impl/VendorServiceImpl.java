@@ -29,13 +29,29 @@ public class VendorServiceImpl implements VendorService {
     private final VendorTypeRepository vendorTypeRepository;
     private final CountryRepository countryRepository;
     private final CurrencyRepository currencyRepository;
+    private final com.alphaxine.repository.ErpSyncLogRepository erpSyncLogRepository;
+    private final com.alphaxine.service.DroolsRuleEngineService droolsRuleEngineService;
 
     @Override
     public Vendor createVendor(Vendor vendor) {
         if (vendor.getVendorNumber() == null || vendor.getVendorNumber().isEmpty()) {
             vendor.setVendorNumber("VND-" + System.currentTimeMillis());
         }
-        return vendorRepository.save(vendor);
+        
+        // Apply Drools Rules
+        droolsRuleEngineService.fireRulesForEntity(vendor);
+        
+        Vendor savedVendor = vendorRepository.save(vendor);
+        
+        com.alphaxine.model.ErpSyncLog log = com.alphaxine.model.ErpSyncLog.builder()
+                .entityType("VENDOR")
+                .entityId(savedVendor.getId())
+                .syncDirection("PUSH")
+                .status("PENDING")
+                .build();
+        erpSyncLogRepository.save(log);
+        
+        return savedVendor;
     }
 
     @Override

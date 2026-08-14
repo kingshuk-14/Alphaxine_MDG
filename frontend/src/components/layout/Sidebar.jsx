@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 export default function Sidebar() {
   const [expandedMenus, setExpandedMenus] = useState({
@@ -8,14 +9,23 @@ export default function Sidebar() {
     vendor: false,
     workflow: false,
     governance: false,
+    settings: false,
   });
   const location = useLocation();
 
   const toggleMenu = (menu) => {
-    setExpandedMenus((prev) => ({
-      ...prev,
-      [menu]: !prev[menu],
-    }));
+    setExpandedMenus((prev) => {
+      const isCurrentlyOpen = prev[menu];
+      return {
+        bom: false,
+        material: false,
+        vendor: false,
+        workflow: false,
+        governance: false,
+        settings: false,
+        [menu]: !isCurrentlyOpen
+      };
+    });
   };
 
   const isActive = (path) => location.pathname === path;
@@ -42,7 +52,7 @@ export default function Sidebar() {
         className="w-full flex items-center justify-between px-4 py-2 text-gray-700 hover:bg-gray-200 rounded transition-colors"
       >
         <span className="font-medium">{label}</span>
-        <span className="text-lg">{expandedMenus[menuKey] ? "▼" : "▶"}</span>
+        <span className="text-lg">{expandedMenus[menuKey] ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</span>
       </button>
       {expandedMenus[menuKey] && (
         <div className="bg-gray-50 border-l-2 border-gray-300">{children}</div>
@@ -53,7 +63,7 @@ export default function Sidebar() {
   return (
     <div className="w-64 bg-white border-r border-gray-300 h-screen overflow-y-auto shadow-lg">
       <div className="p-6 border-b border-gray-300">
-        <h2 className="text-2xl font-bold text-blue-600">AlphaXine</h2>
+        <h2 className="text-2xl font-bold text-blue-600">Alphaxine</h2>
         <p className="text-xs text-gray-500 mt-1">MDG Management System</p>
       </div>
 
@@ -75,7 +85,7 @@ export default function Sidebar() {
 
         <MenuGroup label="Material Management" menuKey="material">
           <MenuItem label="Create Material" path="/material/create" isNested />
-          <MenuItem label="Upload Material" path="/material/upload" isNested />
+          <MenuItem label="Sync Material List" path="/material/upload" isNested />
           <MenuItem
             label="My Change Requests"
             path="/material/change-requests"
@@ -86,7 +96,7 @@ export default function Sidebar() {
 
         <MenuGroup label="Vendor Management" menuKey="vendor">
           <MenuItem label="Create Vendor" path="/vendor/create" isNested />
-          <MenuItem label="Upload Vendor" path="/vendor/upload" isNested />
+          <MenuItem label="Sync Vendor List" path="/vendor/upload" isNested />
           <MenuItem
             label="My Change Requests"
             path="/vendor/change-requests"
@@ -106,11 +116,6 @@ export default function Sidebar() {
             path="/workflow/completed-requests"
             isNested
           />
-          <MenuItem
-            label="Change Documents"
-            path="/workflow/change-documents"
-            isNested
-          />
         </MenuGroup>
 
         <MenuGroup label="Governance" menuKey="governance">
@@ -122,7 +127,9 @@ export default function Sidebar() {
           />
         </MenuGroup>
 
-        <MenuItem label="Settings" path="/settings" />
+        <MenuGroup label="Settings" menuKey="settings">
+          <MenuItem label="General Settings" path="/settings" isNested />
+        </MenuGroup>
       </nav>
     </div>
   );
