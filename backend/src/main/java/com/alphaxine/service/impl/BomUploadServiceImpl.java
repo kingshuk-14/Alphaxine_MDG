@@ -52,7 +52,7 @@ public class BomUploadServiceImpl implements BomUploadService {
     // ── Create upload request (unchanged) ────────────────────────────────────
     @Override
     public BomUploadRequestDTO createUploadRequest(String description, String requestedBy) {
-        String requestId = "BOM-UPLOAD-" + System.currentTimeMillis();
+        String requestId = "BOM-UPLOAD-" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
         BomUploadRequest request = BomUploadRequest.builder()
             .requestId(requestId)
@@ -134,6 +134,15 @@ public class BomUploadServiceImpl implements BomUploadService {
         }
 
         return mapToFileDTO(saved);
+    }
+
+    /**
+     * Public entry point used by EnhancedUploadController to store a parsed
+     * document in Redmine (or local fallback) without creating a BomFileUpload record.
+     */
+    @Override
+    public String storeFileInRedmine(MultipartFile file) throws Exception {
+        return uploadToRedmine(file);
     }
 
     @Override

@@ -33,7 +33,7 @@ export default function RuleManagement() {
   const fetchRules = async () => {
     try {
       setLoading(true);
-      const res = await axios.get('http://localhost:8081/api/rules');
+      const res = await axios.get('/api/rules');
       setRules(res.data);
     } catch (error) {
       console.error('Error fetching rules:', error);
@@ -95,9 +95,9 @@ export default function RuleManagement() {
     e.preventDefault();
     try {
       if (editingRule) {
-        await axios.put(`http://localhost:8081/api/rules/${editingRule.id}`, formData);
+        await axios.put(`/api/rules/${editingRule.id}`, formData);
       } else {
-        await axios.post('http://localhost:8081/api/rules', formData);
+        await axios.post('/api/rules', formData);
       }
       setEditingRule(null);
       setFormData({ ruleName: '', entityType: 'Vendor', ruleContent: '', isActive: true });
@@ -123,7 +123,7 @@ export default function RuleManagement() {
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this rule?')) {
       try {
-        await axios.delete(`http://localhost:8081/api/rules/${id}`);
+        await axios.delete(`/api/rules/${id}`);
         fetchRules();
       } catch (error) {
         console.error('Error deleting rule:', error);
@@ -133,7 +133,7 @@ export default function RuleManagement() {
 
   const handleReload = async () => {
     try {
-      await axios.post('http://localhost:8081/api/rules/reload');
+      await axios.post('/api/rules/reload');
       alert('Rules reloaded successfully in the engine!');
     } catch (error) {
       alert('Failed to reload rules');

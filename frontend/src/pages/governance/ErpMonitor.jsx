@@ -16,8 +16,8 @@ export default function ErpMonitor() {
     const fetchData = async () => {
       try {
         const [statusRes, logsRes] = await Promise.all([
-          axios.get('http://localhost:8081/api/erp-sync/status'),
-          axios.get('http://localhost:8081/api/erp-sync/logs')
+          axios.get('/api/erp-sync/status'),
+          axios.get('/api/erp-sync/logs')
         ]);
         setSyncStatus(statusRes.data);
         setSyncLogs(logsRes.data);

@@ -89,34 +89,60 @@ const DetailModal = ({ isOpen, onClose, bom }) => {
             </section>
 
             <section>
-              <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Components</h4>
+              <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">
+                {bom.dynamicItems && bom.dynamicItems.length > 0 ? 'Extracted Template Items' : 'Components'}
+              </h4>
               <div className="border border-gray-200 rounded-lg overflow-hidden">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-gray-50 text-gray-600 uppercase text-xs font-bold">
-                    <tr>
-                      <th className="px-4 py-3">Component #</th>
-                      <th className="px-4 py-3">Description</th>
-                      <th className="px-4 py-3">Qty</th>
-                      <th className="px-4 py-3">UOM</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bom.components && bom.components.length > 0 ? (
-                      bom.components.map((c, idx) => (
-                        <tr key={idx} className="border-t border-gray-100 hover:bg-gray-50">
-                          <td className="px-4 py-3 font-semibold">{c.componentNumber}</td>
-                          <td className="px-4 py-3 text-gray-600">{c.description}</td>
-                          <td className="px-4 py-3">{c.quantity}</td>
-                          <td className="px-4 py-3 font-medium text-gray-500">{c.unitOfMeasure}</td>
-                        </tr>
-                      ))
-                    ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-gray-50 text-gray-600 uppercase text-xs font-bold">
                       <tr>
-                        <td colSpan="4" className="px-4 py-6 text-center text-gray-400">No components added</td>
+                        {bom.dynamicItems && bom.dynamicItems.length > 0 ? (
+                          Object.keys(bom.dynamicItems[0])
+                            .filter(key => key !== 'id' && key !== '_id')
+                            .map((key) => (
+                              <th key={key} className="px-4 py-3 whitespace-nowrap">{key}</th>
+                            ))
+                        ) : (
+                          <>
+                            <th className="px-4 py-3">Component #</th>
+                            <th className="px-4 py-3">Description</th>
+                            <th className="px-4 py-3">Qty</th>
+                            <th className="px-4 py-3">UOM</th>
+                          </>
+                        )}
                       </tr>
-                    )}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {bom.dynamicItems && bom.dynamicItems.length > 0 ? (
+                        bom.dynamicItems.map((item, idx) => (
+                          <tr key={idx} className="border-t border-gray-100 hover:bg-gray-50">
+                            {Object.keys(item)
+                              .filter(key => key !== 'id' && key !== '_id')
+                              .map((key, i) => (
+                                <td key={i} className="px-4 py-3 whitespace-nowrap text-gray-600">
+                                  {item[key] != null ? String(item[key]) : ''}
+                                </td>
+                              ))}
+                          </tr>
+                        ))
+                      ) : bom.components && bom.components.length > 0 ? (
+                        bom.components.map((c, idx) => (
+                          <tr key={idx} className="border-t border-gray-100 hover:bg-gray-50">
+                            <td className="px-4 py-3 font-semibold">{c.componentNumber}</td>
+                            <td className="px-4 py-3 text-gray-600">{c.description}</td>
+                            <td className="px-4 py-3">{c.quantity}</td>
+                            <td className="px-4 py-3 font-medium text-gray-500">{c.unitOfMeasure}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="100%" className="px-4 py-6 text-center text-gray-400">No items added</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
           </div>

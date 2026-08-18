@@ -1,0 +1,5 @@
+# Environment files — NEVER commit to version control
+.env
+.env.local
+.env.production
+.env.staging

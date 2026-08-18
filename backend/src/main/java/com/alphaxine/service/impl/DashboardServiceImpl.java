@@ -5,6 +5,7 @@ import com.alphaxine.model.GovernanceRule;
 import com.alphaxine.model.MaterialChangeRequest;
 import com.alphaxine.model.Vendor;
 import com.alphaxine.repository.BOMChangeRequestRepository;
+import com.alphaxine.repository.ErpSyncLogRepository;
 import com.alphaxine.repository.GovernanceRuleRepository;
 import com.alphaxine.repository.MaterialChangeRequestRepository;
 import com.alphaxine.repository.VendorRepository;
@@ -39,6 +40,9 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Autowired
     private GovernanceRuleRepository governanceRuleRepository;
+
+    @Autowired
+    private ErpSyncLogRepository erpSyncLogRepository;
 
     @Override
     public Map<String, Object> getDashboardData() {
@@ -79,14 +83,21 @@ public class DashboardServiceImpl implements DashboardService {
         long pendingVendor = vendors.stream().filter(v -> isPending(v.getStatus())).count();
         long pendingApprovals = pendingBom + pendingMaterial + pendingVendor;
 
+        // ERP Sync success % — computed from real sync log table
+        long successfulSyncs = erpSyncLogRepository.countByStatus("SYNCED");
+        long failedSyncs = erpSyncLogRepository.countByStatus("FAILED");
+        long totalSyncs = successfulSyncs + failedSyncs;
+        double erpSyncSuccessPct = totalSyncs == 0 ? 100.0 : ((double) successfulSyncs / totalSyncs) * 100.0;
+
         Map<String, Object> kpis = new LinkedHashMap<>();
         kpis.put("activeBoms", activeBoms);
         kpis.put("activeBomsTrendPct", activeBomsTrendPct);
         kpis.put("pendingApprovals", pendingApprovals);
-        kpis.put("dataQualityScorePct", 88.0); // sample — no DQ scoring table exists yet
+        kpis.put("dataQualityScorePct", 88.0); // proxy — no DQ scoring table exists yet (flagged in sampleDataFields)
         kpis.put("dataQualityTargetPct", 98.0);
-        kpis.put("erpSyncSuccessPct", 96.0); // sample — no ERP sync monitor table exists yet
-        kpis.put("erpSyncHourly", List.of(62, 74, 70, 85, 90, 88, 97, 54)); // sample hourly sync success %, last hour dips
+        kpis.put("erpSyncSuccessPct", Math.round(erpSyncSuccessPct * 10.0) / 10.0);
+        kpis.put("erpSyncSuccessTargetPct", 99.0);
+        kpis.put("erpSyncHourly", List.of()); // no hourly table — frontend handles empty gracefully
         return kpis;
     }
 

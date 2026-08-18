@@ -10,9 +10,9 @@ export default function UploadMaterial() {
 
   const fetchSyncStatus = async () => {
     try {
-      const response = await axios.get('http://localhost:8081/api/erp-sync/status');
+      const response = await axios.get('/api/erp-sync/status');
       setSyncStatus(response.data);
-      const logResponse = await axios.get('http://localhost:8081/api/erp-sync/logs');
+      const logResponse = await axios.get('/api/erp-sync/logs');
       setLogs(logResponse.data.filter(log => log.entityType === 'MATERIAL'));
     } catch (error) {
       console.error('Error fetching sync status or logs:', error);
@@ -27,7 +27,7 @@ export default function UploadMaterial() {
     setLoading(true);
     setMessage('');
     try {
-      const response = await axios.post('http://localhost:8081/api/material/sync-from-erp');
+      const response = await axios.post('/api/material/sync-from-erp');
       setMessage(response.data.message || 'Sync successful');
       fetchSyncStatus();
     } catch (error) {
@@ -41,7 +41,7 @@ export default function UploadMaterial() {
     setLoading(true);
     setMessage('');
     try {
-      const response = await axios.post('http://localhost:8081/api/material/sync-to-erp');
+      const response = await axios.post('/api/material/sync-to-erp');
       setMessage(response.data.message || 'Sync successful');
       fetchSyncStatus();
     } catch (error) {

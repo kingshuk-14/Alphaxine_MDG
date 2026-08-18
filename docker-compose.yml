@@ -1,19 +1,20 @@
 version: '3.8'
 
 services:
-  # Redmine application server
+  # ─── Redmine File Storage Server ────────────────────────────────────────────
   redmine:
     image: redmine:5.0-alpine
     container_name: alphaxine-redmine
     ports:
       - "3000:3000"
     environment:
-      REDMINE_DB_MYSQL: db
+      REDMINE_DB_MYSQL: redmine-db
       REDMINE_DB_USERNAME: redmine
       REDMINE_DB_PASSWORD: redmine_password
       REDMINE_DB_DATABASE: redmine
     depends_on:
-      - db
+      redmine-db:
+        condition: service_healthy
     volumes:
       - redmine_files:/usr/src/redmine/files
       - redmine_plugins:/usr/src/redmine/plugins
@@ -21,14 +22,14 @@ services:
     networks:
       - alphaxine-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
       interval: 30s
       timeout: 10s
-      retries: 3
-      start_period: 40s
+      retries: 5
+      start_period: 60s
 
-  # MySQL database for Redmine
-  db:
+  # ─── MySQL for Redmine ──────────────────────────────────────────────────────
+  redmine-db:
     image: mysql:8.0
     container_name: alphaxine-redmine-db
     environment:
@@ -37,15 +38,16 @@ services:
       MYSQL_PASSWORD: redmine_password
       MYSQL_ROOT_PASSWORD: root_password
     volumes:
-      - mysql_data:/var/lib/mysql
+      - redmine_mysql_data:/var/lib/mysql
     restart: unless-stopped
     networks:
       - alphaxine-network
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "redmine", "-predmine_password"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
 
 networks:
   alphaxine-network:
@@ -56,5 +58,5 @@ volumes:
     driver: local
   redmine_plugins:
     driver: local
-  mysql_data:
+  redmine_mysql_data:
     driver: local

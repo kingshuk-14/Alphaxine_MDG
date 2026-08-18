@@ -4,35 +4,32 @@ server:
 # Redmine Configuration for File Storage
 # Setup Guide: See REDMINE_SETUP.md in project root
 #
-# Development Mode (Local Storage):
-#   - API Key: Leave as placeholder (your-redmine-api-key-here)
-#   - URL: Any value (http://localhost:3000)
-#   - Files stored locally, no external dependency
-#
 # Production Mode (Redmine Storage):
-#   - Install Redmine: docker-compose up -d (or see REDMINE_SETUP.md)
-#   - Get API Key: Login to Redmine → My Account → API access key
-#   - Update values below with real Redmine credentials
-#   - Create project with identifier: bom-uploads
+#   - Run: docker-compose up -d  (starts Redmine + its DB)
+#   - Log in: http://localhost:3000  (admin / admin — change password!)
+#   - Go to: My Account → API access key → Show
+#   - Set REDMINE_API_KEY in .env with your real key
 #
 redmine:
-  url: http://localhost:3000
+  url: ${REDMINE_URL:http://localhost:3000}
   api:
-    key: your-redmine-api-key-here
+    key: ${REDMINE_API_KEY:your-redmine-api-key-here}
   project:
-    id: bom-uploads
+    id: ${REDMINE_PROJECT_ID:bom-uploads}
 
 # Application Configuration
 app:
   file-storage:
-    mode: local  # 'local' for development (no Redmine needed), 'redmine' for production
+    mode: ${FILE_STORAGE_MODE:redmine}
+
+# CORS — origins are read from env var, comma-separated
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}
 
 logging:
   level:
     root: INFO
     com.alphaxine: DEBUG
-
-
 
 
 
@@ -42,9 +39,9 @@ spring:
       max-file-size: 25MB
       max-request-size: 25MB
   datasource:
-    url: jdbc:mysql://localhost:3306/alphaxine_mdg
-    username: root
-    password: Mababa@0000
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:alphaxine_mdg}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:Mababa@0000}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 10
@@ -99,7 +96,7 @@ autofill:
 # ERP Integration Configuration
 erp:
   integration:
-    base-url: http://localhost:8085/api
+    base-url: ${ERP_BASE_URL:http://localhost:8085/api}
     timeout: 5000
     endpoints:
       vendors: /vendors

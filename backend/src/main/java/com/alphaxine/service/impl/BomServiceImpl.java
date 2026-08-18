@@ -340,8 +340,7 @@ public class BomServiceImpl implements BomService {
 
     // Helper methods
     private String generateRequestId() {
-        long count = bomChangeRequestRepository.count();
-        return "BOM-" + (System.currentTimeMillis() % 100000);
+        return "BOM-" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
 
     private BOMChangeRequestDTO convertToDTO(BOMChangeRequest bom) {

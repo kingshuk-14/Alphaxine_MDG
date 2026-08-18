@@ -53,4 +53,7 @@ public class MdgDocumentUpload {
 
     @Column(name = "error_message", columnDefinition = "LONGTEXT")
     private String errorMessage;
+
+    @Column(name = "redmine_url")
+    private String redmineUrl;
 }

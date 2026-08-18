@@ -24,4 +24,10 @@ public interface BomUploadService {
 
     Map<String, Object> getUploadRequestDetails(Long id);
     Map<String, Object> getExtractionResult(Long fileUploadId);
+
+    /**
+     * Upload a raw file to Redmine and return the stored URL.
+     * Falls back to local storage if Redmine is not configured.
+     */
+    String storeFileInRedmine(MultipartFile file) throws Exception;
 }

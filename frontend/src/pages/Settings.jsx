@@ -1,17 +1,47 @@
-import React, { useState } from 'react'
-import { User, Bell, Shield, Smartphone, Globe, Save } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { User, Bell, Shield, Smartphone, Globe, Save, AlertCircle } from 'lucide-react'
 
 export default function Settings() {
   const [settings, setSettings] = useState({
-    name: 'Admin User',
-    email: 'admin@alphaxine.com',
+    name: '',
+    email: '',
     emailNotifications: true,
     pushNotifications: false,
-    twoFactorAuth: true,
+    twoFactorAuth: false,
     language: 'en',
   })
 
   const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState(null)
+  const [saveSuccess, setSaveSuccess] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  // Load settings from API on mount
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch('/api/settings', { cache: 'no-store' })
+        if (response.ok) {
+          const data = await response.json()
+          // Merge API values with sensible defaults for fields not yet persisted
+          setSettings(prev => ({
+            ...prev,
+            name: data.name || '',
+            email: data.email || '',
+            emailNotifications: data.emailNotifications ?? true,
+            pushNotifications: data.pushNotifications ?? false,
+            twoFactorAuth: data.twoFactorAuth ?? false,
+            language: data.language || 'en',
+          }))
+        }
+      } catch (err) {
+        console.warn('Could not load settings from API:', err.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchSettings()
+  }, [])
 
   const handleToggle = (key) => {
     setSettings(prev => ({ ...prev, [key]: !prev[key] }))
@@ -22,12 +52,24 @@ export default function Settings() {
     setSettings(prev => ({ ...prev, [name]: value }))
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setIsSaving(true)
-    setTimeout(() => {
+    setSaveError(null)
+    setSaveSuccess(false)
+    try {
+      const response = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings),
+      })
+      if (!response.ok) throw new Error('Server returned ' + response.status)
+      setSaveSuccess(true)
+      setTimeout(() => setSaveSuccess(false), 3000)
+    } catch (err) {
+      setSaveError('Failed to save settings. Please try again.')
+    } finally {
       setIsSaving(false)
-      // Simulating an API save call
-    }, 800)
+    }
   }
 
   const ToggleSwitch = ({ label, description, checked, onChange }) => (
@@ -46,6 +88,14 @@ export default function Settings() {
       </button>
     </div>
   )
+
+  if (loading) {
+    return (
+      <div className="p-8 max-w-4xl mx-auto flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="p-8 max-w-4xl mx-auto min-h-screen">
@@ -68,6 +118,18 @@ export default function Settings() {
         </button>
       </div>
 
+      {/* Save feedback */}
+      {saveSuccess && (
+        <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium">
+          ✓ Settings saved successfully.
+        </div>
+      )}
+      {saveError && (
+        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-medium flex items-center gap-2">
+          <AlertCircle size={16} /> {saveError}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Profile Settings */}
         <div className="md:col-span-3 bg-white rounded-2xl shadow-sm border border-stone-200 p-6 flex flex-col md:flex-row gap-8">
@@ -85,6 +147,7 @@ export default function Settings() {
                 name="name"
                 value={settings.name}
                 onChange={handleChange}
+                placeholder="Your full name"
                 className="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition"
               />
             </div>
@@ -95,6 +158,7 @@ export default function Settings() {
                 name="email"
                 value={settings.email}
                 onChange={handleChange}
+                placeholder="you@company.com"
                 className="w-full px-4 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition"
               />
             </div>
@@ -165,3 +229,4 @@ export default function Settings() {
     </div>
   )
 }
+

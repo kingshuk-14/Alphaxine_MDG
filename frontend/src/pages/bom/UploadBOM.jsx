@@ -8,6 +8,7 @@ import { bomAPI } from '../../utils/bomAPI'
 const PHASE_UPLOAD = 'upload'
 const PHASE_REVIEW = 'review'
 const PHASE_ERROR  = 'error'
+const PHASE_SUCCESS = 'success'
 
 export default function UploadBOM() {
   const navigate = useNavigate()
@@ -30,6 +31,7 @@ export default function UploadBOM() {
   const [documentId, setLocalDocumentId] = useState(null)
   const [ocrConfidence, setOcrConfidence] = useState(0)
   const [confirming, setConfirming] = useState(false)
+  const [createdBomId, setCreatedBomId] = useState(null)
 
   // ── Template selection state ──
   const [activeTemplates, setActiveTemplates] = useState([])
@@ -259,6 +261,7 @@ export default function UploadBOM() {
   // ── Confirm & Proceed ──
   const handleConfirmAndProceed = async () => {
     setConfirming(true)
+    setError('')
 
     try {
       // Build corrected data map
@@ -280,13 +283,64 @@ export default function UploadBOM() {
           correctedFields.materialId = mat.id
           correctedFields.materialName = mat.materialName
         }
-        // If not found — leave empty, user can pick in wizard. NO CRASH.
       }
 
-      confirmOcrData(correctedFields)
-      navigate(`/bom/create?session=${sessionId}`)
+      let finalComponents = []
+      if (Array.isArray(correctedFields.components)) {
+        finalComponents = correctedFields.components.map(c => ({
+          componentNumber: c.componentNumber || '',
+          description: c.description || '',
+          quantity: Number(c.quantity) || 1,
+          unitOfMeasure: c.unitOfMeasure || 'EA'
+        }))
+      }
+
+      const submitData = {
+        description: correctedFields.description || '',
+        type: correctedFields.type || 'BOM Change Request',
+        dueDate: correctedFields.dueDate || '',
+        priority: correctedFields.priority || '',
+        reason: correctedFields.reason || '',
+        partId: Number(correctedFields.partId) || null,
+        usageId: Number(correctedFields.usageId) || null,
+        materialId: Number(correctedFields.materialId) || null,
+        changeExplanation: correctedFields.changeExplanation || '',
+        templateId: selectedTemplateId || null,
+        dynamicItems: correctedFields.dynamicItems || [],
+        customColumns: ['Component Number', 'Description', 'Quantity', 'Unit of Measure'],
+        components: finalComponents
+      }
+
+      const response = await bomAPI.createBom(submitData)
+
+      if (response.success) {
+        setCreatedBomId(response.data?.requestId || response.data?.id)
+        
+        // Confirm autofill session
+        if (sessionId) {
+          try {
+            await fetch('/api/enhanced-upload/confirm-autofill', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                sessionId: sessionId,
+                domain: 'BOM',
+                recordId: response.data?.id,
+                userModifications: submitData
+              })
+            })
+          } catch (cErr) {
+            console.error('Failed to confirm autofill session:', cErr)
+          }
+        }
+        
+        setPhase(PHASE_SUCCESS)
+      } else {
+        throw new Error(response.message || 'Failed to create BOM')
+      }
     } catch (err) {
-      setError('Error confirming data: ' + err.message)
+      setError('Error creating BOM: ' + err.message)
+      // Do not navigate to error phase; let user see the error in the review phase and choose to skip manually
     } finally {
       setConfirming(false)
     }
@@ -787,6 +841,37 @@ export default function UploadBOM() {
                 className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm transition-colors"
               >
                 Create BOM Manually
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ─── PHASE: SUCCESS ─── */}
+        {phase === PHASE_SUCCESS && (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
+            <CheckCircle size={56} className="mx-auto mb-4 text-green-500" />
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">BOM Upload Successful!</h2>
+            <p className="text-gray-500 mb-6">
+              Your BOM change request has been created successfully.
+            </p>
+            
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 inline-block mb-8">
+              <span className="text-sm text-gray-500 block mb-1">Request ID</span>
+              <span className="text-xl font-bold text-gray-900">{createdBomId}</span>
+            </div>
+
+            <div className="flex items-center justify-center gap-4">
+              <button
+                onClick={handleReUpload}
+                className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm transition-colors"
+              >
+                Upload Another BOM
+              </button>
+              <button
+                onClick={() => navigate('/bom/list')}
+                className="px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold text-sm transition-colors"
+              >
+                View BOM List
               </button>
             </div>
           </div>

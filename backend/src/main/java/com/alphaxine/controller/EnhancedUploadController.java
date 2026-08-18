@@ -5,7 +5,10 @@ import com.alphaxine.dto.AutoFillPreviewDTO;
 import com.alphaxine.dto.AutoFillSessionDTO;
 import com.alphaxine.dto.ParseResultDTO;
 import com.alphaxine.dto.UploadResponseDTO;
+import com.alphaxine.model.MdgDocumentUpload;
+import com.alphaxine.repository.MdgDocumentUploadRepository;
 import com.alphaxine.service.AutoFillService;
+import com.alphaxine.service.BomUploadService;
 import com.alphaxine.service.DocumentStorageService;
 import com.alphaxine.service.PDFParsingService;
 import lombok.RequiredArgsConstructor;
@@ -20,13 +23,14 @@ import java.util.UUID;
 @Slf4j
 @RestController
 @RequestMapping("/api/enhanced-upload")
-@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000", "http://localhost:5174"})
 @RequiredArgsConstructor
 public class EnhancedUploadController {
 
     private final PDFParsingService pdfParsingService;
     private final DocumentStorageService documentStorageService;
     private final AutoFillService autoFillService;
+    private final BomUploadService bomUploadService;
+    private final MdgDocumentUploadRepository mdgDocumentUploadRepository;
 
     /**
      * Upload and parse document with auto-fill support (CR-UPL-01, CR-UPL-02)
@@ -43,8 +47,21 @@ public class EnhancedUploadController {
             // Step 1: Validate file
             validateFile(file);
             
-            // Step 2: Store document in SQL Server
+            // Step 2: Store document locally and in Redmine
             UUID documentId = documentStorageService.storeDocument(file, domain);
+
+            // Step 2b: Also push file to Redmine for persistent storage
+            try {
+                String redmineUrl = bomUploadService.storeFileInRedmine(file);
+                // Update the document record with the Redmine URL
+                mdgDocumentUploadRepository.findById(documentId).ifPresent(doc -> {
+                    doc.setRedmineUrl(redmineUrl);
+                    mdgDocumentUploadRepository.save(doc);
+                });
+                log.info("File stored in Redmine: {}", redmineUrl);
+            } catch (Exception redmineEx) {
+                log.warn("Redmine upload failed (non-fatal): {}", redmineEx.getMessage());
+            }
             
             // Step 3: Parse PDF and extract data
             PDFParsingService.ParseResult parseResult = pdfParsingService.parsePDF(file, domain, templateId);

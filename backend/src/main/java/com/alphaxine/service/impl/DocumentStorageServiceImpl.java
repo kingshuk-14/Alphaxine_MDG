@@ -133,4 +133,15 @@ public class DocumentStorageServiceImpl implements DocumentStorageService {
         
         return targetPath;
     }
+
+    @Override
+    public MdgDocumentUpload getDocumentUploadByRecordId(Long recordId) {
+        MdgAutofillSession session = autofillSessionRepository.findFirstByRecordId(recordId).orElse(null);
+        if (session == null) return null;
+        
+        MdgUploadParseResult parseResult = uploadParseResultRepository.findById(session.getParseId()).orElse(null);
+        if (parseResult == null) return null;
+        
+        return documentUploadRepository.findById(parseResult.getDocumentId()).orElse(null);
+    }
 }
