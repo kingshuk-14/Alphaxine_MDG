@@ -43,6 +43,8 @@ alphaxine_mdg/
 - Docker & Docker Compose (for database)
 - npm or yarn (for frontend dependency management)
 
+---
+
 ## Quick Start
 
 ### 1. Database Setup
@@ -77,6 +79,77 @@ npm run dev
 
 The frontend will be available at `http://localhost:5173`
 
+---
+
+## BOM Upload System & Implementation Details
+
+The BOM (Bill of Materials) system features complete backend, database, and frontend integration for change requests.
+
+### Workflow
+1. User uploads PDF (supports drag-and-drop or file browser)
+2. System creates upload request automatically
+3. File sent to Redmine OR local storage
+4. Request appears in Pending Approvals
+5. Manager approves/rejects
+6. Approved uploads show in BOM List
+
+### Backend Architecture
+Models are located in `backend/src/main/java/com/alphaxine/model/`:
+- **BOMChangeRequest**, **BOMComponent**, **Part**, **Material**, **Usage**
+
+REST Controllers are available under `/api/bom/`:
+- `POST /api/bom/create` (Create new BOM request)
+- `GET /api/bom/{id}` (Get BOM by ID)
+- `GET /api/bom/list` (Get all BOMs)
+
+### Frontend Architecture
+- **State Management**: Zustand `useBOMStore.js`
+- **API Integration**: `bomAPI.js`
+- **Views**: `/bom/create` (4-step form flow), `/bom/upload`, `/bom/list`
+
+### Configuration Options
+**Development Mode (Default)**: Files stored locally.
+```yaml
+redmine:
+  api:
+    key: your-redmine-api-key-here  # Leave as is
+```
+**Production Mode**: Files stored in Redmine. See Redmine Setup below.
+
+---
+
+## Redmine Setup (Optional for BOM Uploads)
+
+If you wish to use Redmine for BOM upload storage instead of local storage, follow these steps.
+
+### Quick Setup (Docker)
+1. Start Redmine using the provided batch script or Docker Compose:
+   ```bash
+   setup-redmine.bat
+   # OR
+   docker-compose up -d
+   ```
+2. Wait 30 seconds for Redmine to initialize and open `http://localhost:3000`. Log in with `admin` / `admin`.
+3. Go to **My account** (top-right) -> **API access key** tab and copy the 40-character API key.
+4. Go to **Administration** -> **Projects** -> **New project**.
+   - Project name: `BOM Uploads`
+   - Identifier: `bom-uploads` (Must be exactly this)
+   - Click Create.
+5. Configure Backend by editing `backend/src/main/resources/application.yml`:
+   ```yaml
+   redmine:
+     url: http://localhost:3000
+     api:
+       key: YOUR-40-CHARACTER-API-KEY-HERE
+     project:
+       id: bom-uploads
+   ```
+6. Restart the backend. Your files will now be routed to Redmine storage.
+
+*(Note: For Linux/Mac or manual Windows installations, refer to the official Redmine documentation for configuring Ruby and MySQL).*
+
+---
+
 ## Development
 
 ### Backend Development
@@ -95,6 +168,8 @@ The frontend will be available at `http://localhost:5173`
 - Database migrations in `database/migrations/`
 - Docker Compose configuration in `database/docker-compose.yml`
 
+---
+
 ## Building for Production
 
 ### Backend
@@ -111,34 +186,7 @@ npm run build
 # dist/ folder contains production-ready files
 ```
 
-## Configuration
-
-### Backend Database Connection
-Edit `backend/src/main/resources/application.yml`:
-```yaml
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/alphaxine
-    username: root
-    password: your_password
-```
-
-### Frontend API Proxy
-Edit `frontend/vite.config.js` to update API proxy settings if needed.
-
-## Stopping Services
-
-### Stop Database
-```bash
-cd database
-docker-compose down
-```
-
-### Stop Backend
-Press `Ctrl+C` in the terminal running the backend
-
-### Stop Frontend
-Press `Ctrl+C` in the terminal running the frontend
+---
 
 ## Troubleshooting
 
@@ -158,6 +206,12 @@ cd frontend
 rm -rf node_modules package-lock.json
 npm install
 ```
+
+### Redmine Upload Errors
+- Verify API key is correct and Project Identifier is exactly `bom-uploads`.
+- Check `docker-compose logs redmine`.
+
+---
 
 ## Additional Resources
 

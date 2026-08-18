@@ -1,16 +1,82 @@
 version: '3.8'
 
 services:
+  # ─── MDM Database ───────────────────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: alphaxine-mysql-prod
+    ports:
+      - "3312:3306"
+    environment:
+      MYSQL_DATABASE: alphaxine_mdg
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/scripts:/docker-entrypoint-initdb.d
+    networks:
+      - mdm-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ─── MDM Backend ────────────────────────────────────────────────────────────
+  backend:
+    image: maven:3.8.7-eclipse-temurin-17
+    container_name: alphaxine-backend-prod
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - m2_cache:/root/.m2
+    ports:
+      - "8100:8100"
+    command: mvn spring-boot:run
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - REDMINE_URL=http://redmine:3000
+      - REDMINE_API_KEY=${REDMINE_API_KEY}
+      - REDMINE_PROJECT_ID=${REDMINE_PROJECT_ID}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - mdm-network
+    restart: unless-stopped
+
+  # ─── MDM Frontend ───────────────────────────────────────────────────────────
+  frontend:
+    image: node:18-alpine
+    container_name: alphaxine-frontend-prod
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "8101:5173"
+    command: sh -c "npm install && npm run build && npm run preview -- --host 0.0.0.0 --port 5173"
+    depends_on:
+      - backend
+    networks:
+      - mdm-network
+    restart: unless-stopped
+
   # ─── Redmine File Storage Server ────────────────────────────────────────────
   redmine:
     image: redmine:5.0-alpine
-    container_name: alphaxine-redmine
+    container_name: alphaxine-redmine-prod
     ports:
-      - "3000:3000"
+      - "8103:3000"
     environment:
       REDMINE_DB_MYSQL: redmine-db
-      REDMINE_DB_USERNAME: redmine
-      REDMINE_DB_PASSWORD: redmine_password
+      REDMINE_DB_USERNAME: ${REDMINE_DB_USERNAME}
+      REDMINE_DB_PASSWORD: ${REDMINE_DB_PASSWORD}
       REDMINE_DB_DATABASE: redmine
     depends_on:
       redmine-db:
@@ -18,9 +84,9 @@ services:
     volumes:
       - redmine_files:/usr/src/redmine/files
       - redmine_plugins:/usr/src/redmine/plugins
-    restart: unless-stopped
     networks:
-      - alphaxine-network
+      - mdm-network
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
       interval: 30s
@@ -31,29 +97,33 @@ services:
   # ─── MySQL for Redmine ──────────────────────────────────────────────────────
   redmine-db:
     image: mysql:8.0
-    container_name: alphaxine-redmine-db
+    container_name: alphaxine-redmine-db-prod
     environment:
       MYSQL_DATABASE: redmine
-      MYSQL_USER: redmine
-      MYSQL_PASSWORD: redmine_password
-      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_USER: ${REDMINE_DB_USERNAME}
+      MYSQL_PASSWORD: ${REDMINE_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${REDMINE_DB_PASSWORD}
     volumes:
       - redmine_mysql_data:/var/lib/mysql
-    restart: unless-stopped
     networks:
-      - alphaxine-network
+      - mdm-network
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "redmine", "-predmine_password"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${REDMINE_DB_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 30s
 
 networks:
-  alphaxine-network:
+  mdm-network:
     driver: bridge
 
 volumes:
+  mysql_data:
+    driver: local
+  m2_cache:
+    driver: local
   redmine_files:
     driver: local
   redmine_plugins:

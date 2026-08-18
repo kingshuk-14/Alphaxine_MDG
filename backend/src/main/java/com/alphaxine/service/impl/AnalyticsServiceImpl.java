@@ -75,10 +75,10 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         result.put("topModifiedRecords", buildTopModifiedRecords(bomRequests, materialRequests, normalizedDomain));
 
         // No `plant` column and no DQ-score history table exist in the schema yet —
-        // these two stay as sample data until that's modeled. Flagged for the frontend.
-        result.put("slaPerformanceByPlant", sampleSlaByPlant());
-        result.put("dataQualityTrends", sampleDataQualityTrends());
-        result.put("sampleDataFields", List.of("slaPerformanceByPlant", "dataQualityTrends", "kpis.avgDataQualityPct"));
+        // these two stay as empty arrays for now until that's modeled.
+        result.put("slaPerformanceByPlant", new ArrayList<>());
+        result.put("dataQualityTrends", new ArrayList<>());
+        result.put("sampleDataFields", List.of("kpis.avgDataQualityPct"));
 
         return result;
     }
