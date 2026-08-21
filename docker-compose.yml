@@ -6,7 +6,8 @@ services:
     image: mysql:8.0
     container_name: alphaxine-mysql-prod
     ports:
-      - "3312:3306"
+      - "3312:3312"
+    command: --port=3312
     environment:
       MYSQL_DATABASE: alphaxine_mdg
       MYSQL_USER: ${DB_USERNAME}
@@ -38,8 +39,8 @@ services:
     command: mvn spring-boot:run
     environment:
       - DB_HOST=mysql
-      - DB_PORT=3306
-      - REDMINE_URL=http://redmine:3000
+      - DB_PORT=3312
+      - REDMINE_URL=http://redmine:8103
       - REDMINE_API_KEY=${REDMINE_API_KEY}
       - REDMINE_PROJECT_ID=${REDMINE_PROJECT_ID}
       - DB_USERNAME=${DB_USERNAME}
@@ -59,8 +60,8 @@ services:
     volumes:
       - ./frontend:/app
     ports:
-      - "8101:5173"
-    command: sh -c "npm install && npm run build && npm run preview -- --host 0.0.0.0 --port 5173"
+      - "8101:8101"
+    command: sh -c "npm install && npm run build && npm run preview -- --host 0.0.0.0 --port 8101"
     depends_on:
       - backend
     networks:
@@ -72,7 +73,8 @@ services:
     image: redmine:5.0-alpine
     container_name: alphaxine-redmine-prod
     ports:
-      - "8103:3000"
+      - "8103:8103"
+    command: ["rails", "server", "-b", "0.0.0.0", "-p", "8103"]
     environment:
       REDMINE_DB_MYSQL: redmine-db
       REDMINE_DB_USERNAME: ${REDMINE_DB_USERNAME}
@@ -88,7 +90,7 @@ services:
       - mdm-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8103"]
       interval: 30s
       timeout: 10s
       retries: 5
