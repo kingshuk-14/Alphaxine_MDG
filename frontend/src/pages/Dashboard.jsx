@@ -16,7 +16,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { dashboardAPI } from "../utils/dashboardAPI";
+import { dashboardAPI } from "../utils/DashboardAPI";
 
 const statusStyles = {
   Approved: "bg-sky-100 text-sky-700",

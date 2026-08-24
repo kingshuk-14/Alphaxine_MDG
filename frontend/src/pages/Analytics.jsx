@@ -29,7 +29,7 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { analyticsAPI } from "../utils/analyticsAPI";
+import { analyticsAPI } from "../utils/AnalyticsAPI";
 
 // ---------------------------------------------------------------------------
 // Fallback sample data — shown if the backend analytics endpoint isn't wired
