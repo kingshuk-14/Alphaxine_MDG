@@ -46,6 +46,7 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
                 .materialName(dto.getMaterialName())
                 .description(dto.getDescription())
                 .reasonForChange(dto.getReasonForChange())
+                .submittedBy(dto.getSubmittedBy())
                 .status("SUBMITTED")
                 .build();
 
@@ -190,6 +191,7 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
         dto.setUnitOfMeasureName(entity.getUnitOfMeasure() != null ? entity.getUnitOfMeasure().getUomName() : null);
         dto.setDescription(entity.getDescription());
         dto.setReasonForChange(entity.getReasonForChange());
+        dto.setSubmittedBy(entity.getSubmittedBy());
         dto.setStatus(entity.getStatus());
         return dto;
     }

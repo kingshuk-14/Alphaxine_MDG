@@ -309,7 +309,7 @@ export default function CompletedRequests() {
             onClick={() => setFilterType('ALL')}
             className={`px-4 py-2 rounded-lg font-medium transition ${
               filterType === 'ALL'
-                ? 'bg-green-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -319,7 +319,7 @@ export default function CompletedRequests() {
             onClick={() => setFilterType('MATERIAL')}
             className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
               filterType === 'MATERIAL'
-                ? 'bg-purple-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -329,7 +329,7 @@ export default function CompletedRequests() {
             onClick={() => setFilterType('BOM')}
             className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
               filterType === 'BOM'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -339,7 +339,7 @@ export default function CompletedRequests() {
             onClick={() => setFilterType('VENDOR')}
             className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
               filterType === 'VENDOR'
-                ? 'bg-orange-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -385,6 +385,7 @@ export default function CompletedRequests() {
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Type</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Request/Vendor ID</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Details</th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Requested By</th>
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Approved Date</th>
                     <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Action</th>
                   </tr>
@@ -414,6 +415,9 @@ export default function CompletedRequests() {
                               : request.description?.substring(0, 50)}
                           </p>
                         </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="text-sm font-medium text-gray-900">{request.submittedBy || 'Unknown'}</span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200">

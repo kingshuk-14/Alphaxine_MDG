@@ -91,48 +91,50 @@ const KpiCard = ({
   sparkline,
   link,
 }) => (
-  <Link to={link} className="group block">
+  <Link to={link} className="group block h-full">
     <div
-      className={`relative bg-white rounded-2xl border border-slate-200 border-t-4 ${borderColor} shadow-sm hover:shadow-md transition-all duration-300 ease-out transform ${link ? "group-hover:-translate-y-1" : ""} p-6 h-full`}
+      className={`relative bg-white rounded-xl border border-slate-200 border-t-4 ${borderColor} shadow-sm hover:shadow-md transition-all duration-300 ease-out transform ${link ? "group-hover:-translate-y-1" : ""} p-4 sm:p-5 h-full flex flex-col justify-between`}
     >
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-2">
-          <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-            {label}
-          </p>
-          {sample && (
-            <span className="rounded-full bg-amber-50 text-amber-700 text-[10px] font-semibold px-2 py-0.5">
-              Sample
-            </span>
-          )}
+      <div>
+        <div className="flex items-start justify-between mb-2">
+          <div className="flex items-center gap-2">
+            <p className="text-[11px] sm:text-xs font-semibold tracking-wide text-slate-500 uppercase truncate">
+              {label}
+            </p>
+            {sample && (
+              <span className="rounded-full bg-amber-50 text-amber-700 text-[9px] sm:text-[10px] font-semibold px-2 py-0.5">
+                Sample
+              </span>
+            )}
+          </div>
+          <div
+            className={`${iconBg} p-2 rounded-lg flex items-center justify-center shrink-0`}
+          >
+            <Icon size={18} className={iconColor} />
+          </div>
         </div>
-        <div
-          className={`${iconBg} p-2.5 rounded-xl flex items-center justify-center shrink-0`}
-        >
-          <Icon size={20} className={iconColor} />
-        </div>
+
+        <p className="text-2xl sm:text-3xl font-bold text-slate-900">{value}</p>
+
+        {trend && (
+          <div
+            className={`flex items-center gap-1 mt-2 text-xs sm:text-sm font-medium ${
+              trendDirection === "up"
+                ? "text-emerald-600"
+                : trendDirection === "down"
+                  ? "text-orange-600"
+                  : "text-slate-500"
+            }`}
+          >
+            {trendDirection === "up" && <TrendingUp size={14} />}
+            {trendDirection === "down" && <TrendingDown size={14} />}
+            <span className="truncate">{trend}</span>
+          </div>
+        )}
       </div>
 
-      <p className="text-4xl font-bold text-slate-900 mt-3">{value}</p>
-
-      {trend && (
-        <div
-          className={`flex items-center gap-1 mt-3 text-sm font-medium ${
-            trendDirection === "up"
-              ? "text-emerald-600"
-              : trendDirection === "down"
-                ? "text-orange-600"
-                : "text-slate-500"
-          }`}
-        >
-          {trendDirection === "up" && <TrendingUp size={14} />}
-          {trendDirection === "down" && <TrendingDown size={14} />}
-          <span>{trend}</span>
-        </div>
-      )}
-
       {sparkline && (
-        <div className="flex items-end gap-1 mt-4 h-8">
+        <div className="flex items-end gap-1 mt-3 h-6">
           {sparkline.map((value, idx) => (
             <div
               key={idx}
@@ -156,14 +158,14 @@ const ActivityItem = ({
   time,
   status,
 }) => (
-  <div className="flex gap-4 p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors last:border-b-0">
+  <div className="flex gap-3 p-3 sm:p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors last:border-b-0">
     <div
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white font-semibold text-xs ${domainAvatarColor[domain] || "bg-slate-500"}`}
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white font-semibold text-[10px] sm:text-xs ${domainAvatarColor[domain] || "bg-slate-500"}`}
     >
       {avatar}
     </div>
     <div className="flex-1 min-w-0">
-      <p className="text-sm text-slate-800 leading-snug">
+      <p className="text-xs sm:text-sm text-slate-800 leading-snug">
         <span className="font-semibold">{user}</span> {action}{" "}
         {referenceLabel && (
           <Link
@@ -174,10 +176,10 @@ const ActivityItem = ({
           </Link>
         )}
       </p>
-      <p className="text-xs text-slate-400 mt-1">{time}</p>
+      <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">{time}</p>
     </div>
     <span
-      className={`rounded-full px-3 py-1 text-xs font-semibold h-fit shrink-0 ${statusStyles[status] || "bg-slate-100 text-slate-700"}`}
+      className={`rounded-full px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-semibold h-fit shrink-0 ${statusStyles[status] || "bg-slate-100 text-slate-700"}`}
     >
       {status}
     </span>
@@ -196,27 +198,27 @@ const AlertCard = ({
   const theme = severityTheme[severity] || severityTheme.Warning;
   const Icon = theme.icon;
   return (
-    <div className={`rounded-xl border-l-4 ${theme.border} ${theme.bg} p-4`}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={`rounded-xl border-l-4 ${theme.border} ${theme.bg} p-3 sm:p-4`}>
+      <div className="flex items-start justify-between gap-2">
         <div
-          className={`flex items-center gap-2 font-semibold text-sm ${theme.text}`}
+          className={`flex items-center gap-1.5 font-semibold text-xs sm:text-sm ${theme.text}`}
         >
-          <Icon size={16} />
-          <span>
+          <Icon size={14} className="shrink-0" />
+          <span className="truncate">
             {severity} · {category}
           </span>
           {proxy && (
-            <span className="rounded-full bg-amber-100 text-amber-700 text-[10px] font-semibold px-2 py-0.5">
+            <span className="rounded-full bg-amber-100 text-amber-700 text-[9px] sm:text-[10px] font-semibold px-2 py-0.5 shrink-0">
               proxy
             </span>
           )}
         </div>
-        <span className="text-xs text-slate-400 shrink-0">{time}</span>
+        <span className="text-[10px] sm:text-xs text-slate-400 shrink-0">{time}</span>
       </div>
-      <p className="text-sm text-slate-600 mt-2">{description}</p>
+      <p className="text-xs sm:text-sm text-slate-600 mt-1.5 line-clamp-2">{description}</p>
       <Link
         to={actionLink}
-        className={`inline-flex items-center gap-1 mt-3 text-sm font-semibold hover:underline ${theme.text}`}
+        className={`inline-flex items-center gap-1 mt-2 text-xs sm:text-sm font-semibold hover:underline ${theme.text}`}
       >
         {actionLabel}
       </Link>
@@ -289,18 +291,18 @@ export default function Dashboard() {
   } = data;
 
   return (
-    <div className="p-8 bg-slate-50 min-h-screen">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold text-slate-900 mb-2">
+    <div className="p-4 sm:p-6 lg:p-8 bg-slate-50 min-h-screen">
+      <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-2">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 leading-tight">
           Operational Dashboard
         </h1>
-        <p className="text-slate-600 max-w-2xl">
+        <p className="text-sm sm:text-base text-slate-500 max-w-2xl text-left md:text-right">
           Monitor key master data KPIs, governance alerts, and master data
           activity in one place.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <KpiCard
           icon={Layers}
           iconBg="bg-red-50"
@@ -363,21 +365,22 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[2fr_1fr] gap-6 mb-8">
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
-            <p className="text-base font-semibold text-slate-900 mb-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 mb-6">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100">
+            <p className="text-sm sm:text-base font-semibold text-slate-900 mb-0">
               Recent Master Data Activity
             </p>
             <Link
               to="/bom/list"
-              className="inline-flex items-center gap-1 text-red-600 font-semibold text-sm hover:text-red-800"
+              className="inline-flex items-center gap-1 text-red-600 font-semibold text-xs sm:text-sm hover:text-red-800"
             >
               View All
               <ArrowRight size={14} />
             </Link>
           </div>
 
+          <div className="overflow-y-auto max-h-[300px] sm:max-h-[400px]">
           {activityFeed.length > 0 ? (
             <div>
               {activityFeed.map((activity, idx) => (
@@ -395,29 +398,30 @@ export default function Dashboard() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-16">
-              <AlertCircle size={48} className="mx-auto mb-4 text-slate-300" />
-              <p className="text-slate-500">
+            <div className="text-center py-12">
+              <AlertCircle size={40} className="mx-auto mb-3 text-slate-300" />
+              <p className="text-xs sm:text-sm text-slate-500">
                 No master data activity is available yet.
               </p>
             </div>
           )}
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
-            <p className="text-base font-semibold text-slate-900 mb-0">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100">
+            <p className="text-sm sm:text-base font-semibold text-slate-900 mb-0">
               Governance Alerts
             </p>
             <Link
               to="/governance/rules"
-              className="inline-flex items-center gap-1 text-red-600 font-semibold text-sm hover:text-red-800"
+              className="inline-flex items-center gap-1 text-red-600 font-semibold text-xs sm:text-sm hover:text-red-800"
             >
               View All
               <ArrowRight size={14} />
             </Link>
           </div>
-          <div className="p-5 space-y-4">
+          <div className="p-4 space-y-3 overflow-y-auto max-h-[300px] sm:max-h-[400px]">
             {governanceAlerts.length > 0 ? (
               governanceAlerts.map((alert, idx) => (
                 <AlertCard
@@ -434,10 +438,10 @@ export default function Dashboard() {
             ) : (
               <div className="text-center py-8">
                 <ShieldCheck
-                  size={40}
-                  className="mx-auto mb-3 text-emerald-300"
+                  size={36}
+                  className="mx-auto mb-2 text-emerald-300"
                 />
-                <p className="text-slate-500 text-sm">
+                <p className="text-slate-500 text-xs sm:text-sm">
                   No active governance alerts.
                 </p>
               </div>
@@ -446,30 +450,30 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Link
           to="/bom/create"
-          className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 transition"
+          className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 sm:py-3 transition text-xs sm:text-sm shadow-sm"
         >
-          <Plus size={18} /> Create BOM
+          <Plus size={16} /> Create BOM
         </Link>
         <Link
           to="/governance/erp-monitor"
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3.5 transition"
+          className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl border border-amber-600 bg-white hover:bg-amber-50 text-amber-700 font-semibold py-2.5 sm:py-3 transition text-xs sm:text-sm shadow-sm"
         >
-          <Download size={18} /> Import from ERP
+          <Download size={16} /> Import from ERP
         </Link>
         <Link
           to="/bom/upload"
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3.5 transition"
+          className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl border border-amber-600 bg-white hover:bg-amber-50 text-amber-700 font-semibold py-2.5 sm:py-3 transition text-xs sm:text-sm shadow-sm"
         >
-          <Edit3 size={18} /> Bulk Update
+          <Edit3 size={16} /> Bulk Update
         </Link>
         <Link
           to="/governance/rules"
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3.5 transition"
+          className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl border border-amber-600 bg-white hover:bg-amber-50 text-amber-700 font-semibold py-2.5 sm:py-3 transition text-xs sm:text-sm shadow-sm"
         >
-          <BookOpen size={18} /> Define Rule
+          <BookOpen size={16} /> Define Rule
         </Link>
       </div>
     </div>

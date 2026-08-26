@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { vendorAPI } from '../../utils/vendorAPI';
+import { AuthContext } from '../../context/AuthContext';
+import { AlertTriangle } from 'lucide-react';
 
 export default function CreateVendor() {
   const [formData, setFormData] = useState({
@@ -41,6 +43,8 @@ export default function CreateVendor() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
+  const { user, permissions } = useContext(AuthContext);
+  const isReadOnly = user?.role !== 'SUPER_ADMIN' && permissions?.['Create Vendor'] === 'READ_ONLY';
   
   // Modals state
   const [showTypeModal, setShowTypeModal] = useState(false);
@@ -176,7 +180,8 @@ export default function CreateVendor() {
         incoterms: formData.incoterms,
         minimumOrderValue: formData.minimumOrderValue ? parseFloat(formData.minimumOrderValue) : null,
         vendorEvaluationScore: formData.vendorEvaluationScore ? parseFloat(formData.vendorEvaluationScore) : null,
-        complianceStatus: formData.complianceStatus
+        complianceStatus: formData.complianceStatus,
+        submittedBy: user?.username || 'Unknown'
       };
 
       await vendorAPI.createVendor(payload);
@@ -211,6 +216,13 @@ export default function CreateVendor() {
         <h1 className="text-2xl font-bold text-slate-800">Create Vendor</h1>
         <p className="text-slate-500">Submit a new vendor master change request across all three data stages.</p>
       </div>
+
+      {isReadOnly && (
+        <div className="mb-6 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg flex items-center gap-2 text-sm">
+          <AlertTriangle size={18} className="flex-shrink-0" />
+          You have Read Only access. You can view the form but cannot submit a change request.
+        </div>
+      )}
 
       {msg.text && (
         <div className={`mb-6 p-4 rounded-lg ${msg.type === 'success' ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-red-100 text-red-700 border border-red-200'}`}>
@@ -374,7 +386,7 @@ export default function CreateVendor() {
           </div>
           <div className="bg-slate-50 px-6 py-4 flex justify-end gap-3 border-t border-slate-100">
             <button type="button" className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium rounded-lg transition-colors">Cancel</button>
-            <button type="submit" disabled={submitting} className={`px-6 py-2 bg-red-700 hover:bg-red-800 text-white font-medium rounded-lg transition-colors ${submitting ? 'opacity-70 cursor-not-allowed' : ''}`}>
+            <button type="submit" disabled={submitting || isReadOnly} className={`px-6 py-2 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg transition-colors ${submitting || isReadOnly ? 'opacity-70 cursor-not-allowed' : ''}`} title={isReadOnly ? "You have read-only access" : ""}>
               {submitting ? 'Submitting...' : 'Submit Request'}
             </button>
           </div>
@@ -389,7 +401,7 @@ export default function CreateVendor() {
             <input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg mb-4" placeholder="e.g. Service Provider" value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} />
             <div className="flex justify-end gap-3">
               <button onClick={() => setShowTypeModal(false)} className="px-4 py-2 text-slate-600 bg-slate-100 rounded-lg">Cancel</button>
-              <button onClick={handleAddVendorType} disabled={addingType} className="px-4 py-2 bg-red-700 text-white rounded-lg">Add Type</button>
+              <button onClick={handleAddVendorType} disabled={addingType} className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700">Add Type</button>
             </div>
           </div>
         </div>
@@ -404,7 +416,7 @@ export default function CreateVendor() {
             <input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg mb-4" placeholder="Country Code" value={newCountry.code} onChange={(e) => setNewCountry(prev => ({ ...prev, code: e.target.value }))} />
             <div className="flex justify-end gap-3">
               <button onClick={() => setShowCountryModal(false)} className="px-4 py-2 text-slate-600 bg-slate-100 rounded-lg">Cancel</button>
-              <button onClick={handleAddCountry} disabled={addingCountry} className="px-4 py-2 bg-red-700 text-white rounded-lg">Add Country</button>
+              <button onClick={handleAddCountry} disabled={addingCountry} className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700">Add Country</button>
             </div>
           </div>
         </div>
@@ -419,7 +431,7 @@ export default function CreateVendor() {
             <input type="text" className="w-full px-4 py-2 border border-slate-300 rounded-lg mb-4" placeholder="Currency Code" value={newCurrency.code} onChange={(e) => setNewCurrency(prev => ({ ...prev, code: e.target.value }))} />
             <div className="flex justify-end gap-3">
               <button onClick={() => setShowCurrencyModal(false)} className="px-4 py-2 text-slate-600 bg-slate-100 rounded-lg">Cancel</button>
-              <button onClick={handleAddCurrency} disabled={addingCurrency} className="px-4 py-2 bg-red-700 text-white rounded-lg">Add Currency</button>
+              <button onClick={handleAddCurrency} disabled={addingCurrency} className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700">Add Currency</button>
             </div>
           </div>
         </div>

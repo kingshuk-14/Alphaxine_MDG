@@ -50,6 +50,9 @@ public class BOMChangeRequest {
     @Column(name = "unrecognized_notes", columnDefinition = "TEXT")
     private String unrecognizedNotes;
 
+    @Column(name = "submitted_by", length = 100)
+    private String submittedBy;
+
     @Column(name = "status", nullable = false)
     private String status;
 
@@ -192,6 +195,14 @@ public class BOMChangeRequest {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getSubmittedBy() {
+        return submittedBy;
+    }
+
+    public void setSubmittedBy(String submittedBy) {
+        this.submittedBy = submittedBy;
     }
 
     public LocalDateTime getCreatedAt() {

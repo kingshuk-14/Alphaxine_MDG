@@ -65,6 +65,7 @@ public class BomServiceImpl implements BomService {
         bomChangeRequest.setReason(bomDTO.getReason());
         bomChangeRequest.setChangeExplanation(bomDTO.getChangeExplanation());
         bomChangeRequest.setUnrecognizedNotes(bomDTO.getUnrecognizedNotes());
+        bomChangeRequest.setSubmittedBy(bomDTO.getSubmittedBy());
 
         if (bomDTO.getTemplateId() != null) {
             BomTemplate template = bomTemplateRepository.findById(bomDTO.getTemplateId())
@@ -371,7 +372,11 @@ public class BomServiceImpl implements BomService {
         
         dto.setChangeExplanation(bom.getChangeExplanation());
         dto.setUnrecognizedNotes(bom.getUnrecognizedNotes());
+        dto.setSubmittedBy(bom.getSubmittedBy());
         dto.setStatus(bom.getStatus());
+        if (bom.getCreatedAt() != null) {
+            dto.setCreatedAt(bom.getCreatedAt().toString());
+        }
 
         if (bom.getBomTemplate() != null) {
             dto.setTemplateId(bom.getBomTemplate().getId());

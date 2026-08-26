@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { Upload, Download, File, CheckCircle, AlertTriangle, XCircle, Edit3, ChevronRight, RotateCcw, Search } from 'lucide-react'
 import { useBOMStore } from '../../store/useBOMStore'
 import { bomAPI } from '../../utils/bomAPI'
+import { AuthContext } from '../../context/AuthContext'
+import { useContext } from 'react'
 
 // ─── Phase Constants ───
 const PHASE_UPLOAD = 'upload'
@@ -14,6 +16,9 @@ export default function UploadBOM() {
   const navigate = useNavigate()
   const fileInputRef = useRef(null)
   const { setSessionMeta, setOcrReviewData, confirmOcrData, resetForm } = useBOMStore()
+  
+  const { user, permissions } = useContext(AuthContext)
+  const isReadOnly = user?.role !== 'SUPER_ADMIN' && permissions?.['BOM Upload'] === 'READ_ONLY'
 
   // ── Upload state ──
   const [phase, setPhase] = useState(PHASE_UPLOAD)
@@ -448,6 +453,13 @@ export default function UploadBOM() {
           </p>
         </div>
 
+        {isReadOnly && (
+          <div className="mb-6 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg flex items-center gap-2 text-sm">
+            <AlertTriangle size={18} className="flex-shrink-0" />
+            You have Read Only access. You can view the form but cannot submit a change request.
+          </div>
+        )}
+
         {/* ─── PHASE: UPLOAD ─── */}
         {phase === PHASE_UPLOAD && (
           <div className="space-y-6">
@@ -558,7 +570,7 @@ export default function UploadBOM() {
                     <div className="max-w-xs mx-auto">
                       <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-red-600 rounded-full transition-all duration-300"
+                          className="h-full bg-amber-600 rounded-full transition-all duration-300"
                           style={{ width: `${uploadProgress}%` }}
                         />
                       </div>
@@ -573,8 +585,10 @@ export default function UploadBOM() {
                     <p className="text-gray-700 font-semibold mb-1">
                       Drag and drop your document here, or{' '}
                       <button
-                        onClick={() => fileInputRef.current?.click()}
-                        className="text-red-600 font-bold hover:underline"
+                        onClick={() => !isReadOnly && fileInputRef.current?.click()}
+                        disabled={isReadOnly}
+                        className={`font-bold hover:underline ${isReadOnly ? 'text-gray-400 cursor-not-allowed' : 'text-red-600'}`}
+                        title={isReadOnly ? "You have read-only access" : ""}
                       >
                         browse to select a file
                       </button>
@@ -586,6 +600,7 @@ export default function UploadBOM() {
                       accept=".pdf,.csv,.xlsx,.xls"
                       onChange={handleFileInput}
                       className="hidden"
+                      disabled={isReadOnly}
                     />
                   </>
                 )}
@@ -714,7 +729,7 @@ export default function UploadBOM() {
                                   const input = e.target.closest('td').querySelector('input')
                                   updateFieldValue(idx, input?.value || '')
                                 }}
-                                className="px-2 py-1 bg-red-600 text-white rounded text-xs font-medium hover:bg-red-700"
+                                className="px-2 py-1 bg-amber-600 text-white rounded text-xs font-medium hover:bg-amber-700"
                               >
                                 OK
                               </button>
@@ -730,7 +745,7 @@ export default function UploadBOM() {
                         {!field.editing && (
                           <button
                             onClick={() => toggleEditing(idx)}
-                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            className={`p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors`}
                             title="Edit value"
                           >
                             <Edit3 size={14} />
@@ -805,9 +820,10 @@ export default function UploadBOM() {
                 </button>
                 <button
                   onClick={handleConfirmAndProceed}
-                  disabled={confirming}
+                  disabled={confirming || isReadOnly}
+                  title={isReadOnly ? "You have read-only access" : ""}
                   className={`flex items-center gap-2 px-6 py-2.5 rounded-lg font-semibold text-sm text-white transition-colors ${
-                    confirming
+                    (confirming || isReadOnly)
                       ? 'bg-gray-400 cursor-not-allowed'
                       : hasErrors
                         ? 'bg-amber-600 hover:bg-amber-700'
@@ -831,7 +847,7 @@ export default function UploadBOM() {
             <div className="flex items-center justify-center gap-4">
               <button
                 onClick={handleReUpload}
-                className="flex items-center gap-2 px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold text-sm transition-colors"
+                className="flex items-center gap-2 px-6 py-2.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-semibold text-sm transition-colors"
               >
                 <RotateCcw size={16} />
                 Try Again
@@ -869,7 +885,7 @@ export default function UploadBOM() {
               </button>
               <button
                 onClick={() => navigate('/bom/list')}
-                className="px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold text-sm transition-colors"
+                className="px-6 py-2.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-semibold text-sm transition-colors"
               >
                 View BOM List
               </button>

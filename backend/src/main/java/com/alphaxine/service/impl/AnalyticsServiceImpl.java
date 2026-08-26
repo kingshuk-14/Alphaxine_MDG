@@ -4,6 +4,7 @@ import com.alphaxine.model.BOMChangeRequest;
 import com.alphaxine.model.GovernanceRule;
 import com.alphaxine.model.Material;
 import com.alphaxine.model.MaterialChangeRequest;
+import com.alphaxine.model.Vendor;
 import com.alphaxine.repository.BOMChangeRequestRepository;
 import com.alphaxine.repository.GovernanceRuleRepository;
 import com.alphaxine.repository.MaterialChangeRequestRepository;
@@ -65,13 +66,14 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
         List<BOMChangeRequest> bomRequests = safeFindAll(bomChangeRequestRepository);
         List<MaterialChangeRequest> materialRequests = safeFindAll(materialChangeRequestRepository);
+        List<Vendor> vendors = safeFindAll(vendorRepository);
         List<GovernanceRule> rules = safeFindAll(governanceRuleRepository);
 
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("kpis", buildKpis(bomRequests, rules));
-        result.put("bomCreationTrends", buildBomCreationTrends(bomRequests, trendMonths));
+        result.put("kpis", buildKpis(bomRequests, materialRequests, vendors, rules, normalizedDomain));
+        result.put("bomCreationTrends", buildCreationTrends(bomRequests, materialRequests, vendors, trendMonths, normalizedDomain));
         result.put("ruleViolationsByDomain", buildRuleCountsByDomain(rules, normalizedDomain));
-        result.put("crThroughput", buildCrThroughput(bomRequests, throughputWeeks));
+        result.put("crThroughput", buildCrThroughput(bomRequests, materialRequests, vendors, throughputWeeks, normalizedDomain));
         result.put("topModifiedRecords", buildTopModifiedRecords(bomRequests, materialRequests, normalizedDomain));
 
         // No `plant` column and no DQ-score history table exist in the schema yet —
@@ -86,40 +88,78 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     // ------------------------------------------------------------------
     // KPIs
     // ------------------------------------------------------------------
-    private Map<String, Object> buildKpis(List<BOMChangeRequest> bomRequests, List<GovernanceRule> rules) {
+    private Map<String, Object> buildKpis(List<BOMChangeRequest> bomRequests, List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, List<GovernanceRule> rules, String domain) {
         int currentYear = LocalDateTime.now().getYear();
 
-        long thisYearCount = bomRequests.stream()
-                .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear)
-                .count();
-        long lastYearCount = bomRequests.stream()
-                .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear - 1)
-                .count();
-        int yoyPct = lastYearCount == 0 ? 0 : (int) Math.round(((thisYearCount - lastYearCount) / (double) lastYearCount) * 100);
+        long thisYearCount = 0;
+        long lastYearCount = 0;
+        double avgApprovalDays = 0;
 
-        List<BOMChangeRequest> approved = bomRequests.stream()
-                .filter(r -> isApproved(r.getStatus()) && r.getCreatedAt() != null && r.getUpdatedAt() != null)
-                .collect(Collectors.toList());
-        double avgApprovalDays = approved.isEmpty() ? 0 : approved.stream()
-                .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
-                .average()
-                .orElse(0);
+        if ("MATERIAL".equals(domain)) {
+            thisYearCount = materialRequests.stream()
+                    .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear)
+                    .count();
+            lastYearCount = materialRequests.stream()
+                    .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear - 1)
+                    .count();
+            
+            List<MaterialChangeRequest> approved = materialRequests.stream()
+                    .filter(r -> isApproved(r.getStatus()) && r.getCreatedAt() != null && r.getUpdatedAt() != null)
+                    .collect(Collectors.toList());
+            avgApprovalDays = approved.isEmpty() ? 0 : approved.stream()
+                    .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
+                    .average()
+                    .orElse(0);
+        } else if ("VENDOR".equals(domain)) {
+            thisYearCount = vendors.stream()
+                    .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear)
+                    .count();
+            lastYearCount = vendors.stream()
+                    .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear - 1)
+                    .count();
+            
+            List<Vendor> approved = vendors.stream()
+                    .filter(r -> isApproved(r.getStatus()) && r.getCreatedAt() != null && r.getUpdatedAt() != null)
+                    .collect(Collectors.toList());
+            avgApprovalDays = approved.isEmpty() ? 0 : approved.stream()
+                    .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
+                    .average()
+                    .orElse(0);
+        } else {
+            thisYearCount = bomRequests.stream()
+                    .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear)
+                    .count();
+            lastYearCount = bomRequests.stream()
+                    .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear - 1)
+                    .count();
+
+            List<BOMChangeRequest> approved = bomRequests.stream()
+                    .filter(r -> isApproved(r.getStatus()) && r.getCreatedAt() != null && r.getUpdatedAt() != null)
+                    .collect(Collectors.toList());
+            avgApprovalDays = approved.isEmpty() ? 0 : approved.stream()
+                    .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
+                    .average()
+                    .orElse(0);
+        }
+
+        int yoyPct = lastYearCount == 0 ? 0 : (int) Math.round(((thisYearCount - lastYearCount) / (double) lastYearCount) * 100);
 
         List<GovernanceRule> activeRules = rules.stream()
                 .filter(r -> "ACTIVE".equalsIgnoreCase(r.getStatus()))
+                .filter(r -> "ALL".equals(domain) || domain.equalsIgnoreCase(r.getDomain()))
                 .collect(Collectors.toList());
         long criticalCount = activeRules.stream().filter(r -> "CRITICAL".equalsIgnoreCase(r.getSeverity())).count();
         long warningCount = activeRules.size() - criticalCount;
 
         Map<String, Object> kpis = new LinkedHashMap<>();
-        kpis.put("totalBomChangesYtd", thisYearCount);
-        kpis.put("totalBomChangesYoyPct", yoyPct);
+        kpis.put("totalChangesYtd", thisYearCount);
+        kpis.put("totalChangesYoyPct", yoyPct);
         kpis.put("avgApprovalTimeDays", Math.round(avgApprovalDays * 10.0) / 10.0);
         kpis.put("avgApprovalTimeTargetDays", APPROVAL_TARGET_DAYS);
-        kpis.put("activeRuleViolations", activeRules.size()); // proxy: active rule *definitions*, not logged occurrences
+        kpis.put("activeRuleViolations", activeRules.size());
         kpis.put("criticalViolations", criticalCount);
         kpis.put("warningViolations", warningCount);
-        kpis.put("avgDataQualityPct", 96.4); // sample — see sampleDataFields
+        kpis.put("avgDataQualityPct", 96.4);
         kpis.put("dataQualityTargetPct", 98.0);
         
         long successfulSyncs = erpSyncLogRepository.countByStatus("SYNCED");
@@ -133,19 +173,38 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     }
 
     // ------------------------------------------------------------------
-    // BOM Creation Trends (real: grouped by month from bom_change_requests)
+    // Creation Trends (grouped by month)
     // ------------------------------------------------------------------
-    private List<Map<String, Object>> buildBomCreationTrends(List<BOMChangeRequest> requests, int months) {
+    private List<Map<String, Object>> buildCreationTrends(List<BOMChangeRequest> bomRequests, List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, int months, String domain) {
         List<YearMonth> window = lastNMonths(months);
         List<Map<String, Object>> trend = new ArrayList<>();
 
         for (YearMonth ym : window) {
-            long created = requests.stream()
-                    .filter(r -> r.getCreatedAt() != null && YearMonth.from(r.getCreatedAt()).equals(ym))
-                    .count();
-            long approved = requests.stream()
-                    .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(ym))
-                    .count();
+            long created = 0;
+            long approved = 0;
+
+            if ("MATERIAL".equals(domain)) {
+                created = materialRequests.stream()
+                        .filter(r -> r.getCreatedAt() != null && YearMonth.from(r.getCreatedAt()).equals(ym))
+                        .count();
+                approved = materialRequests.stream()
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(ym))
+                        .count();
+            } else if ("VENDOR".equals(domain)) {
+                created = vendors.stream()
+                        .filter(r -> r.getCreatedAt() != null && YearMonth.from(r.getCreatedAt()).equals(ym))
+                        .count();
+                approved = vendors.stream()
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(ym))
+                        .count();
+            } else {
+                created = bomRequests.stream()
+                        .filter(r -> r.getCreatedAt() != null && YearMonth.from(r.getCreatedAt()).equals(ym))
+                        .count();
+                approved = bomRequests.stream()
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(ym))
+                        .count();
+            }
 
             Map<String, Object> point = new LinkedHashMap<>();
             point.put("month", ym.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
@@ -159,7 +218,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     // ------------------------------------------------------------------
     // Change Request Throughput (real: grouped by week)
     // ------------------------------------------------------------------
-    private List<Map<String, Object>> buildCrThroughput(List<BOMChangeRequest> requests, int weeks) {
+    private List<Map<String, Object>> buildCrThroughput(List<BOMChangeRequest> bomRequests, List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, int weeks, String domain) {
         List<Map<String, Object>> throughput = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
 
@@ -167,15 +226,41 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             LocalDateTime bucketStart = now.minusWeeks(i + 1);
             LocalDateTime bucketEnd = now.minusWeeks(i);
 
-            long submitted = requests.stream()
-                    .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart) && r.getCreatedAt().isBefore(bucketEnd))
-                    .count();
-            long approvedCount = requests.stream()
-                    .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
-                    .count();
-            long rejectedCount = requests.stream()
-                    .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
-                    .count();
+            long submitted = 0;
+            long approvedCount = 0;
+            long rejectedCount = 0;
+
+            if ("MATERIAL".equals(domain)) {
+                submitted = materialRequests.stream()
+                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart) && r.getCreatedAt().isBefore(bucketEnd))
+                        .count();
+                approvedCount = materialRequests.stream()
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .count();
+                rejectedCount = materialRequests.stream()
+                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .count();
+            } else if ("VENDOR".equals(domain)) {
+                submitted = vendors.stream()
+                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart) && r.getCreatedAt().isBefore(bucketEnd))
+                        .count();
+                approvedCount = vendors.stream()
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .count();
+                rejectedCount = vendors.stream()
+                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .count();
+            } else {
+                submitted = bomRequests.stream()
+                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart) && r.getCreatedAt().isBefore(bucketEnd))
+                        .count();
+                approvedCount = bomRequests.stream()
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .count();
+                rejectedCount = bomRequests.stream()
+                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .count();
+            }
 
             Map<String, Object> point = new LinkedHashMap<>();
             point.put("period", "W" + (weeks - i));
@@ -340,6 +425,26 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             return repository.findAll();
         } catch (Exception e) {
             return new ArrayList<>();
+        }
+    }
+
+    @Override
+    public byte[] exportAnalyticsExcel(String range, String domain) {
+        try {
+            Map<String, Object> data = getAnalyticsData(range, domain);
+            return AnalyticsExportHelper.generateExcel(data);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Excel report", e);
+        }
+    }
+
+    @Override
+    public byte[] exportAnalyticsPdf(String range, String domain) {
+        try {
+            Map<String, Object> data = getAnalyticsData(range, domain);
+            return AnalyticsExportHelper.generatePdf(data);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate PDF report", e);
         }
     }
 }

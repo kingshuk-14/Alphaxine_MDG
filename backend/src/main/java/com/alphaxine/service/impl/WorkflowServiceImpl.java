@@ -62,6 +62,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                 requestMap.put("description", materialRequest.getDescription());
                 requestMap.put("reasonForChange", materialRequest.getReasonForChange());
                 requestMap.put("status", materialRequest.getStatus());
+                requestMap.put("submittedBy", materialRequest.getSubmittedBy());
                 requestMap.put("createdAt", materialRequest.getCreatedAt());
                 requestMap.put("updatedAt", materialRequest.getUpdatedAt());
                 allPendingRequests.add(requestMap);
@@ -81,6 +82,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                 requestMap.put("reason", bomRequest.getReason());
                 requestMap.put("changeExplanation", bomRequest.getChangeExplanation());
                 requestMap.put("status", bomRequest.getStatus());
+                requestMap.put("submittedBy", bomRequest.getSubmittedBy());
                 requestMap.put("createdAt", bomRequest.getCreatedAt());
                 requestMap.put("updatedAt", bomRequest.getUpdatedAt());
                 allPendingRequests.add(requestMap);
@@ -101,6 +103,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                     vendorRequest.getCurrency().getCurrencyCode() : "");
                 requestMap.put("reasonForChange", vendorRequest.getReasonForChange());
                 requestMap.put("status", vendorRequest.getStatus());
+                requestMap.put("submittedBy", vendorRequest.getSubmittedBy());
                 requestMap.put("createdAt", vendorRequest.getCreatedAt());
                 requestMap.put("updatedAt", vendorRequest.getUpdatedAt());
                 allPendingRequests.add(requestMap);
@@ -156,6 +159,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                 requestMap.put("description", materialRequest.getDescription());
                 requestMap.put("reasonForChange", materialRequest.getReasonForChange());
                 requestMap.put("status", materialRequest.getStatus());
+                requestMap.put("submittedBy", materialRequest.getSubmittedBy());
                 requestMap.put("createdAt", materialRequest.getCreatedAt());
                 requestMap.put("updatedAt", materialRequest.getUpdatedAt());
                 allCompletedRequests.add(requestMap);
@@ -175,6 +179,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                 requestMap.put("reason", bomRequest.getReason());
                 requestMap.put("changeExplanation", bomRequest.getChangeExplanation());
                 requestMap.put("status", bomRequest.getStatus());
+                requestMap.put("submittedBy", bomRequest.getSubmittedBy());
                 requestMap.put("createdAt", bomRequest.getCreatedAt());
                 requestMap.put("updatedAt", bomRequest.getUpdatedAt());
                 allCompletedRequests.add(requestMap);
@@ -195,6 +200,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                     vendorRequest.getCurrency().getCurrencyCode() : "");
                 requestMap.put("reasonForChange", vendorRequest.getReasonForChange());
                 requestMap.put("status", vendorRequest.getStatus());
+                requestMap.put("submittedBy", vendorRequest.getSubmittedBy());
                 requestMap.put("createdAt", vendorRequest.getCreatedAt());
                 requestMap.put("updatedAt", vendorRequest.getUpdatedAt());
                 allCompletedRequests.add(requestMap);

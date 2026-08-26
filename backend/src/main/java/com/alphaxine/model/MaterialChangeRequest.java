@@ -49,6 +49,9 @@ public class MaterialChangeRequest {
     @Column(columnDefinition = "LONGTEXT")
     private String reasonForChange;
 
+    @Column(name = "submitted_by", length = 100)
+    private String submittedBy;
+
     @Column(nullable = false)
     @Builder.Default
     private String status = "SUBMITTED";

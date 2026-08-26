@@ -21,5 +21,6 @@ public class MaterialChangeRequestDTO {
     private String unitOfMeasureName;
     private String description;
     private String reasonForChange;
+    private String submittedBy;
     private String status;
 }

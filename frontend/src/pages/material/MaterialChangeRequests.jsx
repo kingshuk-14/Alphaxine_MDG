@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { materialAPI } from '../../utils/materialAPI'
-import { X, Check, AlertTriangle, Clock } from 'lucide-react'
+import { X, Check, AlertTriangle, Clock, Eye, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
 
 export default function MaterialChangeRequests() {
   const [requests, setRequests] = useState([])
@@ -66,13 +66,13 @@ export default function MaterialChangeRequests() {
   }
 
   const getStatusBadge = (status) => {
-    switch (status) {
-      case 'APPROVED':
-        return <span className="px-2 py-1 text-xs font-semibold text-green-800 bg-green-100 rounded-full flex items-center gap-1 w-fit"><Check size={12}/> Approved</span>
-      case 'REJECTED':
-        return <span className="px-2 py-1 text-xs font-semibold text-red-800 bg-red-100 rounded-full flex items-center gap-1 w-fit"><X size={12}/> Rejected</span>
-      default:
-        return <span className="px-2 py-1 text-xs font-semibold text-yellow-800 bg-yellow-100 rounded-full flex items-center gap-1 w-fit"><Clock size={12}/> {status}</span>
+    const s = status?.toUpperCase() || 'SUBMITTED';
+    if (s === 'APPROVED') {
+      return <span className="px-3 py-1 text-xs font-bold text-green-700 bg-green-100 rounded-full flex items-center gap-1.5 w-fit"><CheckCircle size={14} /> APPROVED</span>;
+    } else if (s === 'REJECTED') {
+      return <span className="px-3 py-1 text-xs font-bold text-red-700 bg-red-100 rounded-full flex items-center gap-1.5 w-fit"><AlertCircle size={14} /> REJECTED</span>;
+    } else {
+      return <span className="px-3 py-1 text-xs font-bold text-amber-700 bg-amber-100 rounded-full flex items-center gap-1.5 w-fit"><Clock size={14} /> SUBMITTED</span>;
     }
   }
 
@@ -101,6 +101,7 @@ export default function MaterialChangeRequests() {
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request ID</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Material Name</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Requested By</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -114,31 +115,37 @@ export default function MaterialChangeRequests() {
                     <div className="font-semibold text-gray-900">{request.materialName}</div>
                     <div className="text-gray-500 text-xs">{request.materialNumber}</div>
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-gray-900 font-medium">{request.submittedBy || 'Unknown'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-600">{request.materialTypeName}</td>
                   <td className="px-6 py-4">{getStatusBadge(request.status)}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-center space-x-2">
-                    <button 
-                      onClick={() => handleView(request)}
-                      className="px-3 py-1 border border-indigo-600 text-indigo-600 rounded hover:bg-indigo-50 transition text-xs font-medium"
-                    >
-                      View Details
-                    </button>
-                    {request.status === 'SUBMITTED' && (
-                      <>
-                        <button
-                          onClick={() => handleApprove(request.requestId)}
-                          className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition text-xs font-medium"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          onClick={() => handleReject(request.requestId)}
-                          className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition text-xs font-medium"
-                        >
-                          Reject
-                        </button>
-                      </>
-                    )}
+                  <td className="px-6 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        onClick={() => handleView(request)}
+                        className="p-2 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition"
+                        title="View Details"
+                      >
+                        <Eye size={18} />
+                      </button>
+                      {request.status === 'SUBMITTED' && (
+                        <>
+                          <button
+                            onClick={() => handleApprove(request.requestId)}
+                            className="p-2 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition"
+                            title="Approve Request"
+                          >
+                            <CheckCircle size={18} />
+                          </button>
+                          <button
+                            onClick={() => handleReject(request.requestId)}
+                            className="p-2 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition"
+                            title="Reject Request"
+                          >
+                            <XCircle size={18} />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

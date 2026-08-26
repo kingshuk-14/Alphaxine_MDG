@@ -125,7 +125,7 @@ public class DashboardServiceImpl implements DashboardService {
             }
             
             entry.put("action", String.format("submitted BOM change for %s", bomName));
-            entry.put("user", "System");
+            entry.put("user", r.getSubmittedBy() != null ? r.getSubmittedBy() : "System");
             entry.put("status", displayStatus(r.getStatus()));
             entry.put("timestamp", ts);
             entry.put("referenceLink", "/bom/change-requests");
@@ -138,7 +138,7 @@ public class DashboardServiceImpl implements DashboardService {
             entry.put("domain", "Material");
             entry.put("referenceId", r.getRequestId());
             entry.put("action", String.format("requested material change for %s", r.getMaterialName() != null ? r.getMaterialName() : r.getMaterialNumber()));
-            entry.put("user", "System");
+            entry.put("user", r.getSubmittedBy() != null ? r.getSubmittedBy() : "System");
             entry.put("status", displayStatus(r.getStatus()));
             entry.put("timestamp", ts);
             entry.put("referenceLink", "/material/change-requests");
@@ -151,7 +151,7 @@ public class DashboardServiceImpl implements DashboardService {
             entry.put("domain", "Vendor");
             entry.put("referenceId", v.getVendorNumber());
             entry.put("action", String.format("synced vendor %s", v.getVendorName() != null ? v.getVendorName() : v.getVendorNumber()));
-            entry.put("user", "System");
+            entry.put("user", v.getSubmittedBy() != null ? v.getSubmittedBy() : "System");
             entry.put("status", displayStatus(v.getStatus()));
             entry.put("timestamp", ts);
             entry.put("referenceLink", "/vendor/change-requests");

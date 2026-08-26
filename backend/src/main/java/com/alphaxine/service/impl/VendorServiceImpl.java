@@ -43,14 +43,6 @@ public class VendorServiceImpl implements VendorService {
         
         Vendor savedVendor = vendorRepository.save(vendor);
         
-        com.alphaxine.model.ErpSyncLog log = com.alphaxine.model.ErpSyncLog.builder()
-                .entityType("VENDOR")
-                .entityId(savedVendor.getId())
-                .syncDirection("PUSH")
-                .status("PENDING")
-                .build();
-        erpSyncLogRepository.save(log);
-        
         return savedVendor;
     }
 
@@ -142,6 +134,14 @@ public class VendorServiceImpl implements VendorService {
                     .approvedAt(LocalDateTime.now())
                     .build();
             approvedVendorRepository.save(approvedVendor);
+
+            com.alphaxine.model.ErpSyncLog log = com.alphaxine.model.ErpSyncLog.builder()
+                    .entityType("VENDOR")
+                    .entityId(vendor.getId())
+                    .syncDirection("PUSH")
+                    .status("PENDING")
+                    .build();
+            erpSyncLogRepository.save(log);
         }
         
         return savedVendor;
@@ -187,6 +187,14 @@ public class VendorServiceImpl implements VendorService {
                         .approvedAt(LocalDateTime.now())
                         .build();
                 approvedVendorRepository.save(approvedVendor);
+
+                com.alphaxine.model.ErpSyncLog log = com.alphaxine.model.ErpSyncLog.builder()
+                        .entityType("VENDOR")
+                        .entityId(updatedVendor.getId())
+                        .syncDirection("PUSH")
+                        .status("PENDING")
+                        .build();
+                erpSyncLogRepository.save(log);
             }
             
             response.put("success", true);

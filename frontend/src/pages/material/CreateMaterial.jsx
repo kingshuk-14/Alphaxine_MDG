@@ -4,12 +4,17 @@ import MaterialDescription from '../../components/material/MaterialDescription';
 import MaterialSuccess from '../../components/material/MaterialSuccess';
 import useMaterialStore from '../../store/useMaterialStore';
 import { materialAPI } from '../../utils/materialAPI';
+import { AuthContext } from '../../context/AuthContext';
+import { useContext } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 const CreateMaterial = () => {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const { formData, setSubmittedData, resetForm } = useMaterialStore();
+  const { user, permissions } = useContext(AuthContext);
+  const isReadOnly = user?.role !== 'SUPER_ADMIN' && permissions?.['Material Create'] === 'READ_ONLY';
 
   const handleNext = () => {
     setStep(step + 1);
@@ -32,6 +37,7 @@ const CreateMaterial = () => {
         unitOfMeasureId: formData.unitOfMeasureId ? parseInt(formData.unitOfMeasureId) : null,
         description: formData.description,
         reasonForChange: formData.reasonForChange,
+        submittedBy: user?.username || 'Unknown',
       };
 
       const response = await materialAPI.createMaterial(materialData);
@@ -63,6 +69,13 @@ const CreateMaterial = () => {
         <p className="text-gray-600 mt-2">Submit a new material master change request using the guided form below.</p>
       </div>
 
+      {isReadOnly && (
+        <div className="mb-6 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg flex items-center gap-2 text-sm">
+          <AlertTriangle size={18} className="flex-shrink-0" />
+          You have Read Only access. You can view the form but cannot submit a change request.
+        </div>
+      )}
+
       {/* Step Indicator */}
       <div className="mb-8">
         <div className="flex items-center justify-center gap-8">
@@ -70,7 +83,7 @@ const CreateMaterial = () => {
           <div className="flex flex-col items-center">
             <div
               className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg transition ${
-                step >= 1 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'
+                step >= 1 ? 'bg-amber-600 text-white' : 'bg-gray-200 text-gray-600'
               }`}
             >
               1
@@ -80,7 +93,7 @@ const CreateMaterial = () => {
 
           {/* Line 1 */}
           <div
-            className={`flex-1 h-1 transition ${step >= 2 ? 'bg-blue-600' : 'bg-gray-300'}`}
+            className={`flex-1 h-1 transition ${step >= 2 ? 'bg-amber-600' : 'bg-gray-300'}`}
             style={{ maxWidth: '100px' }}
           ></div>
 
@@ -88,7 +101,7 @@ const CreateMaterial = () => {
           <div className="flex flex-col items-center">
             <div
               className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg transition ${
-                step >= 2 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'
+                step >= 2 ? 'bg-amber-600 text-white' : 'bg-gray-200 text-gray-600'
               }`}
             >
               2
@@ -98,7 +111,7 @@ const CreateMaterial = () => {
 
           {/* Line 2 */}
           <div
-            className={`flex-1 h-1 transition ${step >= 3 ? 'bg-blue-600' : 'bg-gray-300'}`}
+            className={`flex-1 h-1 transition ${step >= 3 ? 'bg-amber-600' : 'bg-gray-300'}`}
             style={{ maxWidth: '100px' }}
           ></div>
 
@@ -106,7 +119,7 @@ const CreateMaterial = () => {
           <div className="flex flex-col items-center">
             <div
               className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg transition ${
-                step >= 3 ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-600'
+                step >= 3 ? 'bg-amber-600 text-white' : 'bg-gray-200 text-gray-600'
               }`}
             >
               ✓
@@ -129,7 +142,10 @@ const CreateMaterial = () => {
 
         {step === 2 && (
           <div>
-            <MaterialDescription onNext={handleSubmit} onBack={handleBack} />
+            <div className={isReadOnly ? "opacity-60 pointer-events-none" : ""}>
+              <MaterialDescription onNext={handleSubmit} onBack={handleBack} />
+            </div>
+            {isReadOnly && <p className="text-red-500 mt-2 text-center text-sm">Submit is disabled in read-only mode.</p>}
             {loading && <div className="mt-4 text-center">Submitting...</div>}
           </div>
         )}

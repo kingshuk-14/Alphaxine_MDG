@@ -15,6 +15,7 @@ public class VendorDTO {
     private String countryName;
     private String currencyName;
     private String reasonForChange;
+    private String submittedBy;
     private String status;
 
     // Stage 1 - General Data

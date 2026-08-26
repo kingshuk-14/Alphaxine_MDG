@@ -1,7 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
 import axios from 'axios'
+import { AuthContext } from '../../context/AuthContext'
+import { AlertTriangle } from 'lucide-react'
 
-export default function UploadVendor() {
+export default function SyncVendor() {
+  const { user, permissions } = useContext(AuthContext)
+  const isReadOnly = user?.role !== 'SUPER_ADMIN' && permissions?.['Vendor Sync'] === 'READ_ONLY'
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [syncStatus, setSyncStatus] = useState({ vendorPushPending: 0, vendorPullPending: 0 });
@@ -55,6 +60,13 @@ export default function UploadVendor() {
     <div className="p-8">
       <h1 className="text-3xl font-bold mb-6">Sync Vendor List</h1>
       
+      {isReadOnly && (
+        <div className="mb-6 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg flex items-center gap-2 text-sm">
+          <AlertTriangle size={18} className="flex-shrink-0" />
+          You have Read Only access. You can view the status but cannot trigger sync actions.
+        </div>
+      )}
+
       <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Ahead (Pending Push)</h2>
@@ -81,16 +93,18 @@ export default function UploadVendor() {
         <div className="flex gap-4">
           <button 
             onClick={syncFromErp} 
-            disabled={loading}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded disabled:opacity-50"
+            disabled={loading || isReadOnly}
+            className="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded disabled:opacity-50"
+            title={isReadOnly ? "You have read-only access" : ""}
           >
             {loading ? 'Syncing...' : 'Sync with ERP (Fetch)'}
           </button>
           
           <button 
             onClick={syncToErp} 
-            disabled={loading || syncStatus.vendorPushPending === 0}
+            disabled={loading || syncStatus.vendorPushPending === 0 || isReadOnly}
             className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded disabled:opacity-50 disabled:bg-gray-400"
+            title={isReadOnly ? "You have read-only access" : ""}
           >
             {loading ? 'Syncing...' : 'Sync to ERP (Push)'}
           </button>

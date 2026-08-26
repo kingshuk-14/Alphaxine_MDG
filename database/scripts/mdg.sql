@@ -142,6 +142,7 @@ CREATE TABLE IF NOT EXISTS vendors (
     currency_id BIGINT,
     reason_for_change LONGTEXT,
     status VARCHAR(50) DEFAULT 'PENDING',
+    submitted_by VARCHAR(100),
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -190,6 +191,7 @@ CREATE TABLE IF NOT EXISTS bom_change_requests (
     material_id BIGINT,
     change_explanation LONGTEXT,
     status VARCHAR(50) NOT NULL DEFAULT 'SUBMITTED',
+    submitted_by VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE SET NULL,
@@ -229,6 +231,7 @@ CREATE TABLE IF NOT EXISTS material_change_requests (
     description LONGTEXT,
     reason_for_change LONGTEXT,
     status VARCHAR(50) NOT NULL DEFAULT 'SUBMITTED',
+    submitted_by VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE SET NULL,
@@ -345,4 +348,31 @@ CREATE TABLE IF NOT EXISTS bom_file_uploads (
     INDEX idx_upload_request_id (upload_request_id),
     INDEX idx_file_name (file_name),
     INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: app_user
+-- ============================================================
+CREATE TABLE IF NOT EXISTS app_user (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) UNIQUE NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL DEFAULT 'Admin@123',
+    role VARCHAR(50) NOT NULL DEFAULT 'USER',
+    must_change_password BOOLEAN DEFAULT TRUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO app_user (username, full_name, password_hash, role, must_change_password) 
+VALUES ('SuperAdmin', 'System Administrator', 'Admin@123', 'SUPER_ADMIN', FALSE);
+
+-- ============================================================
+-- Table: user_page_permission
+-- ============================================================
+CREATE TABLE IF NOT EXISTS user_page_permission (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    page_name VARCHAR(100) NOT NULL,
+    access_level VARCHAR(20) NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES app_user(id),
+    UNIQUE KEY uk_user_page (user_id, page_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

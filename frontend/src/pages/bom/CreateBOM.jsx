@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
+import { AuthContext } from '../../context/AuthContext'
 import { useBOMStore } from '../../store/useBOMStore'
 import { bomAPI } from '../../utils/bomAPI'
 import GeneralInformation from '../../components/bom/GeneralInformation'
@@ -28,13 +29,26 @@ export default function CreateBOM() {
     addDynamicItem, removeDynamicItem, updateDynamicItemField, removeDynamicItemField, setCustomColumns,
     addComponent, removeComponent, updateComponent,
     submittedData, setSubmittedData,
-    resetForm, sessionId, ocrConfirmed
+    resetForm, sessionId, ocrConfirmed,
+    isDraft, setDraft
   } = useBOMStore()
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [isLoadingSession, setIsLoadingSession] = useState(false)
   const [sessionWarning, setSessionWarning] = useState('')
+  const [draftSaved, setDraftSaved] = useState(false)
+  const { user, permissions } = useContext(AuthContext)
+  const isReadOnly = user?.role !== 'SUPER_ADMIN' && permissions?.['BOM Create'] === 'READ_ONLY'
+
+  // ── Cleanup on unmount unless saved as draft ──
+  useEffect(() => {
+    return () => {
+      if (!useBOMStore.getState().isDraft) {
+        useBOMStore.getState().resetForm()
+      }
+    }
+  }, [])
 
   // ── Load session data if arriving with a session param (and not already confirmed via review grid) ──
   useEffect(() => {
@@ -143,6 +157,16 @@ export default function CreateBOM() {
   const handleInputChange = (field, value) => setFormData(field, value)
   const handleAddComponent = (component) => addComponent(component)
   const handleRemoveComponent = (componentId) => removeComponent(componentId)
+  
+  const handleSaveDraft = () => {
+    setDraft(true)
+    setDraftSaved(true)
+    setTimeout(() => setDraftSaved(false), 3000)
+  }
+
+  const handleCancel = () => {
+    resetForm()
+  }
 
   // ── Submit handler ──
   const handleSubmit = async () => {
@@ -163,6 +187,7 @@ export default function CreateBOM() {
         templateId: formData.templateId,
         dynamicItems: formData.dynamicItems,
         customColumns: formData.customColumns,
+        submittedBy: user?.username || 'Unknown',
         components: formData.components.map(c => ({
           componentNumber: c.componentNumber,
           description: c.description,
@@ -200,6 +225,8 @@ export default function CreateBOM() {
           }
         }
 
+        // On successful submit, clear the draft state so it resets properly next time
+        setDraft(false)
         setSubmittedData(response.data)
         setWizardStep(4)
       } else {
@@ -244,6 +271,13 @@ export default function CreateBOM() {
           {sessionIdParam ? 'Auto-filled from uploaded document. Review and submit.' : 'Fill in the details below to create a new BOM change request.'}
         </p>
 
+        {isReadOnly && (
+          <div className="mb-6 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg flex items-center gap-2 text-sm">
+            <AlertTriangle size={18} className="flex-shrink-0" />
+            You have Read Only access. You can view the form but cannot submit a change request.
+          </div>
+        )}
+
         {/* ── Step Indicator ── */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
           <div className="flex items-center justify-between mb-3">
@@ -264,7 +298,7 @@ export default function CreateBOM() {
                       isPastStep
                         ? 'bg-green-500 text-white'
                         : isCurrentStep
-                          ? 'bg-red-600 text-white ring-4 ring-red-100'
+                          ? 'bg-amber-600 text-white ring-4 ring-amber-100'
                           : 'bg-gray-200 text-gray-500'
                     }`}
                   >
@@ -311,18 +345,26 @@ export default function CreateBOM() {
         {wizardStep === 1 && (
           <>
             <GeneralInformation formData={formData} onInputChange={handleInputChange} />
-            <div className="flex gap-4 justify-end mt-6">
-              <button
-                onClick={() => navigate('/bom/upload')}
-                className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm"
-              >
-                Cancel
-              </button>
+            <div className="flex gap-4 justify-between mt-6">
+              <div className="flex gap-4">
+                <button
+                  onClick={handleCancel}
+                  className="px-6 py-2.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 font-medium text-sm transition-colors"
+                >
+                  Clear Form
+                </button>
+                <button
+                  onClick={handleSaveDraft}
+                  className={`px-6 py-2.5 border border-blue-200 text-blue-600 rounded-lg hover:bg-blue-50 font-medium text-sm transition-colors ${draftSaved ? 'bg-blue-50' : ''}`}
+                >
+                  {draftSaved ? '✓ Saved as Draft' : 'Save as Draft'}
+                </button>
+              </div>
               <button
                 onClick={() => setWizardStep(formData.templateId ? 3 : 2)}
                 disabled={!isStep1Valid}
                 className={`px-6 py-2.5 rounded-lg font-semibold text-sm text-white transition-colors ${
-                  isStep1Valid ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-300 cursor-not-allowed'
+                  isStep1Valid ? 'bg-amber-600 hover:bg-amber-700' : 'bg-gray-300 cursor-not-allowed'
                 }`}
               >
                 {formData.templateId ? 'Next: Review & Submit →' : 'Next: Custom Items →'}
@@ -353,7 +395,7 @@ export default function CreateBOM() {
               </button>
               <button
                 onClick={() => setWizardStep(3)}
-                className="px-6 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold text-sm"
+                className="px-6 py-2.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-semibold text-sm"
               >
                 Next: Review & Submit →
               </button>
@@ -380,15 +422,25 @@ export default function CreateBOM() {
               </div>
 
               {/* Material Info Summary */}
+              { (formData.partName || formData.usageName || formData.materialName || formData.changeExplanation) && (
               <div className="border-b border-gray-100 pb-5 mb-5">
-                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">Material & Change Info</h3>
+                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">
+                  {(formData.partName || formData.usageName || formData.materialName) ? 'Material & Change Info' : 'Change Explanation'}
+                </h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div><span className="text-gray-500">Part:</span> <span className="font-medium text-gray-900 ml-1">{formData.partName || '—'}</span></div>
-                  <div><span className="text-gray-500">Usage:</span> <span className="font-medium text-gray-900 ml-1">{formData.usageName || '—'}</span></div>
-                  <div><span className="text-gray-500">Material:</span> <span className="font-medium text-gray-900 ml-1">{formData.materialName || '—'}</span></div>
-                  <div className="col-span-2"><span className="text-gray-500">Explanation:</span> <span className="font-medium text-gray-900 ml-1">{formData.changeExplanation || '—'}</span></div>
+                  {(formData.partName || formData.usageName || formData.materialName) && (
+                    <>
+                      <div><span className="text-gray-500">Part:</span> <span className="font-medium text-gray-900 ml-1">{formData.partName || '—'}</span></div>
+                      <div><span className="text-gray-500">Usage:</span> <span className="font-medium text-gray-900 ml-1">{formData.usageName || '—'}</span></div>
+                      <div><span className="text-gray-500">Material:</span> <span className="font-medium text-gray-900 ml-1">{formData.materialName || '—'}</span></div>
+                    </>
+                  )}
+                  {formData.changeExplanation && (
+                    <div className="col-span-2"><span className="text-gray-500">Explanation:</span> <span className="font-medium text-gray-900 ml-1">{formData.changeExplanation}</span></div>
+                  )}
                 </div>
               </div>
+              )}
 
               {/* Dynamic Items Summary (Both Template and Custom Spreadsheet) */}
               {formData.dynamicItems && formData.dynamicItems.length > 0 && (
@@ -396,22 +448,27 @@ export default function CreateBOM() {
                   <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">
                     {formData.templateId ? 'Template Items' : 'Custom Items'} ({formData.dynamicItems.length})
                   </h3>
-                  <div className="space-y-4">
-                    {formData.dynamicItems.map((item, index) => (
-                      <div key={item._id} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                        <h4 className="text-xs font-bold text-gray-400 uppercase mb-2">Item {index + 1}</h4>
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                          {Object.entries(item).filter(([k]) => k !== '_id').map(([key, value]) => (
-                            <div key={key}>
-                              <span className="text-gray-500">{key}:</span> 
-                              <span className="font-medium text-gray-900 ml-1">
-                                {value === true ? 'Yes' : value === false ? 'No' : value || '—'}
-                              </span>
-                            </div>
+                  <div className="border border-gray-200 rounded-lg overflow-x-auto shadow-sm">
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-gray-50 text-gray-600 uppercase text-xs font-bold">
+                        <tr>
+                          {Object.keys(formData.dynamicItems[0]).filter(k => k !== '_id').map(key => (
+                            <th key={key} className="px-6 py-3">{key}</th>
                           ))}
-                        </div>
-                      </div>
-                    ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {formData.dynamicItems.map((item, index) => (
+                          <tr key={item._id || index} className="hover:bg-gray-50 transition-colors">
+                            {Object.entries(item).filter(([k]) => k !== '_id').map(([key, value]) => (
+                              <td key={key} className="px-6 py-4 text-gray-800 font-medium whitespace-nowrap">
+                                {value === true ? 'Yes' : value === false ? 'No' : value || '—'}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}
@@ -435,12 +492,13 @@ export default function CreateBOM() {
               </button>
               <button
                 onClick={handleSubmit}
-                disabled={isSubmitting || !canSubmit}
+                disabled={isSubmitting || !canSubmit || isReadOnly}
                 className={`px-8 py-2.5 rounded-lg font-bold text-sm text-white transition-colors ${
-                  isSubmitting || !canSubmit
+                  isSubmitting || !canSubmit || isReadOnly
                     ? 'bg-gray-400 cursor-not-allowed'
-                    : 'bg-red-600 hover:bg-red-700'
+                    : 'bg-amber-600 hover:bg-amber-700'
                 }`}
+                title={isReadOnly ? "You have read-only access" : ""}
               >
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">

@@ -35,6 +35,10 @@ export const useBOMStore = create(
   ocrReviewData: null,   // { fields: { fieldName: { extractedValue, currentValue, confidence, ... } }, ... }
   ocrConfirmed: false,
 
+  // ── Draft State ──
+  isDraft: false,
+  setDraft: (status) => set({ isDraft: status }),
+
   // ── Submission Result ──
   submittedData: null,
 
@@ -173,7 +177,8 @@ export const useBOMStore = create(
       sessionId: null,
       documentId: null,
       ocrReviewData: null,
-      ocrConfirmed: false
+      ocrConfirmed: false,
+      isDraft: false
     }))
     }),
     {

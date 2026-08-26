@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import useMaterialStore from '../../store/useMaterialStore';
+import { FileText } from 'lucide-react';
 
 const MaterialDescription = ({ onNext, onBack }) => {
   const { formData, setFormData } = useMaterialStore();
@@ -15,12 +16,12 @@ const MaterialDescription = ({ onNext, onBack }) => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-purple-50 rounded-lg p-6 border border-purple-200">
+      <div className="bg-red-50 rounded-lg p-6 border border-red-200">
         <div className="flex items-start gap-3">
-          <div className="text-2xl">📝</div>
+          <div className="text-2xl"><FileText className="text-red-600" size={24} /></div>
           <div>
-            <h3 className="font-semibold text-purple-900">Change Details</h3>
-            <p className="text-sm text-purple-700 mt-1">Explain why this material record is needed</p>
+            <h3 className="font-semibold text-red-900">Change Details</h3>
+            <p className="text-sm text-red-700 mt-1">Explain why this material record is needed</p>
           </div>
         </div>
       </div>
@@ -36,7 +37,7 @@ const MaterialDescription = ({ onNext, onBack }) => {
           value={formData.reasonForChange}
           onChange={(e) => setFormData('reasonForChange', e.target.value)}
           rows={5}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
         />
       </div>
 
@@ -49,7 +50,7 @@ const MaterialDescription = ({ onNext, onBack }) => {
         </button>
         <button
           onClick={handleNext}
-          className="flex-1 bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 transition"
+          className="flex-1 bg-amber-600 text-white py-3 rounded-lg font-medium hover:bg-amber-700 transition"
         >
           Continue to Review
         </button>

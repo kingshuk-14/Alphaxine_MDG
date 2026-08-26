@@ -66,12 +66,43 @@ const BOMDetailModal = ({ isOpen, onClose, bom }) => {
               </table>
             </div>
           </section>
+
+          {bom.dynamicItems && bom.dynamicItems.length > 0 && (
+            <section className="mt-8">
+              <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2 flex items-center gap-2">
+                <Package size={16} className="text-gray-400" />
+                Custom / Uploaded Items
+              </h4>
+              <div className="border border-gray-200 rounded-lg overflow-x-auto shadow-sm">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-gray-50 text-gray-600 uppercase text-xs font-bold">
+                    <tr>
+                      {Object.keys(bom.dynamicItems[0]).filter(k => k !== '_id').map(key => (
+                        <th key={key} className="px-6 py-3">{key}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {bom.dynamicItems.map((item, index) => (
+                      <tr key={item._id || index} className="hover:bg-gray-50 transition-colors">
+                        {Object.entries(item).filter(([k]) => k !== '_id').map(([key, value]) => (
+                          <td key={key} className="px-6 py-4 text-gray-800 font-medium whitespace-nowrap">
+                            {value === true ? 'Yes' : value === false ? 'No' : value || '—'}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
         </div>
         
         <div className="px-6 py-4 border-t border-gray-100 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-bold transition-all shadow-md active:scale-95"
+            className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-bold transition-all shadow-md active:scale-95"
           >
             Done
           </button>

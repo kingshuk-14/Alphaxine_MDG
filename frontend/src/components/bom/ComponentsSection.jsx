@@ -78,7 +78,7 @@ export default function ComponentsSection({ components, onAddComponent, onRemove
           <div className="flex gap-2 mt-3">
             <button
               onClick={handleAddComponent}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+              className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 text-sm"
             >
               Add Component
             </button>

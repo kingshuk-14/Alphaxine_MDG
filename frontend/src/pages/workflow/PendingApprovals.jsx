@@ -582,7 +582,7 @@ export default function PendingApprovals() {
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
             <div className="bg-white rounded-lg shadow border-l-4 border-indigo-600 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Total Pending</p>
               <p className="text-3xl font-bold text-indigo-600 mt-1">{counts.total}</p>
@@ -618,7 +618,7 @@ export default function PendingApprovals() {
             onClick={() => setFilterType('ALL')}
             className={`px-4 py-2 rounded-lg font-medium transition ${
               filterType === 'ALL'
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -628,7 +628,7 @@ export default function PendingApprovals() {
             onClick={() => setFilterType('MATERIAL')}
             className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
               filterType === 'MATERIAL'
-                ? 'bg-purple-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -638,7 +638,7 @@ export default function PendingApprovals() {
             onClick={() => setFilterType('BOM')}
             className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
               filterType === 'BOM'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -648,7 +648,7 @@ export default function PendingApprovals() {
             onClick={() => setFilterType('BOM_UPLOAD')}
             className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
               filterType === 'BOM_UPLOAD'
-                ? 'bg-green-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -658,7 +658,7 @@ export default function PendingApprovals() {
             onClick={() => setFilterType('VENDOR')}
             className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
               filterType === 'VENDOR'
-                ? 'bg-orange-600 text-white'
+                ? 'bg-amber-600 text-white'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -708,6 +708,7 @@ export default function PendingApprovals() {
                       <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Type</th>
                       <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Request/Vendor ID</th>
                       <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Details</th>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Requested By</th>
                       <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
                       <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
                     </tr>
@@ -741,6 +742,9 @@ export default function PendingApprovals() {
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="text-sm font-medium text-gray-900">{request.submittedBy || 'Unknown'}</span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-50 text-yellow-700 border border-yellow-200">
                             <Clock size={12} /> PENDING
                           </span>
@@ -749,24 +753,24 @@ export default function PendingApprovals() {
                           <div className="flex items-center justify-center gap-2">
                             <button
                               onClick={() => handleView(request)}
-                              className="px-4 py-1.5 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition font-bold text-sm"
+                              className="w-10 h-10 flex items-center justify-center border-2 border-[#d97706] text-[#d97706] rounded-xl hover:bg-[#d97706]/10 transition"
                               title="View details"
                             >
-                              View Details
+                              <Eye size={20} />
                             </button>
                             <button
                               onClick={() => handleApprove(request)}
-                              className="px-4 py-1.5 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition font-bold text-sm"
+                              className="w-10 h-10 flex items-center justify-center bg-[#16a34a] text-white rounded-xl hover:bg-[#15803d] transition"
                               title="Approve request"
                             >
-                              Approve
+                              <CheckCircle size={20} />
                             </button>
                             <button
                               onClick={() => handleReject(request)}
-                              className="px-4 py-1.5 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition font-bold text-sm"
+                              className="w-10 h-10 flex items-center justify-center bg-[#dc2626] text-white rounded-xl hover:bg-[#b91c1c] transition"
                               title="Reject request"
                             >
-                              Reject
+                              <XCircle size={20} />
                             </button>
                           </div>
                         </td>

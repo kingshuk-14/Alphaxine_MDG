@@ -47,24 +47,33 @@ const DetailModal = ({ isOpen, onClose, bom }) => {
             </div>
           </div>
 
+          <div className="grid grid-cols-3 gap-6 mb-8">
+             <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+              <span className="block text-xs font-semibold text-gray-400 uppercase mb-1">Requested By</span>
+              <span className="text-sm font-semibold text-gray-700">{bom.submittedBy || 'Unknown'}</span>
+            </div>
+          </div>
+
           <div className="space-y-6">
-            <section>
-              <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Material Information</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs text-gray-500">Part</label>
-                  <p className="text-sm font-medium">{bom.partName || 'N/A'}</p>
+            {(bom.partName || bom.usageName || bom.materialName) && (
+              <section>
+                <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">Material Information</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs text-gray-500">Part</label>
+                    <p className="text-sm font-medium">{bom.partName || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500">Usage</label>
+                    <p className="text-sm font-medium">{bom.usageName || 'N/A'}</p>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="text-xs text-gray-500">Material</label>
+                    <p className="text-sm font-medium">{bom.materialName || 'N/A'}</p>
+                  </div>
                 </div>
-                <div>
-                  <label className="text-xs text-gray-500">Usage</label>
-                  <p className="text-sm font-medium">{bom.usageName || 'N/A'}</p>
-                </div>
-                <div className="col-span-2">
-                  <label className="text-xs text-gray-500">Material</label>
-                  <p className="text-sm font-medium">{bom.materialName || 'N/A'}</p>
-                </div>
-              </div>
-            </section>
+              </section>
+            )}
 
             <section>
               <div className="flex items-center justify-between mb-4 border-b pb-2">
@@ -90,7 +99,7 @@ const DetailModal = ({ isOpen, onClose, bom }) => {
 
             <section>
               <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4 border-b pb-2">
-                {bom.dynamicItems && bom.dynamicItems.length > 0 ? 'Extracted Template Items' : 'Components'}
+                {bom.dynamicItems && bom.dynamicItems.length > 0 ? 'Custom / Uploaded Items' : 'Components'}
               </h4>
               <div className="border border-gray-200 rounded-lg overflow-hidden">
                 <div className="overflow-x-auto">
@@ -202,14 +211,16 @@ export default function BOMChangeRequests() {
     setIsModalOpen(true)
   }
 
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case 'APPROVED': return <CheckCircle size={16} className="text-green-500" />
-      case 'REJECTED': return <XCircle size={16} className="text-red-500" />
-      case 'PENDING': return <Clock size={16} className="text-blue-500" />
-      default: return <AlertCircle size={16} className="text-gray-500" />
+  const getStatusBadge = (status) => {
+    const s = status?.toUpperCase() || 'SUBMITTED';
+    if (s === 'APPROVED') {
+      return <span className="px-3 py-1 text-xs font-bold text-green-700 bg-green-100 rounded-full flex items-center gap-1.5 w-fit"><CheckCircle size={14} /> APPROVED</span>;
+    } else if (s === 'REJECTED') {
+      return <span className="px-3 py-1 text-xs font-bold text-red-700 bg-red-100 rounded-full flex items-center gap-1.5 w-fit"><AlertCircle size={14} /> REJECTED</span>;
+    } else {
+      return <span className="px-3 py-1 text-xs font-bold text-amber-700 bg-amber-100 rounded-full flex items-center gap-1.5 w-fit"><Clock size={14} /> SUBMITTED</span>;
     }
-  }
+  };
 
   return (
     <div className="p-8 max-w-7xl mx-auto">
@@ -239,7 +250,8 @@ export default function BOMChangeRequests() {
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr className="text-gray-400 text-xs font-bold uppercase tracking-wider">
                 <th className="px-6 py-4">Request ID</th>
-                <th className="px-6 py-4">Part Details</th>
+                <th className="px-6 py-4">Date & Time</th>
+                <th className="px-6 py-4">Requested By</th>
                 <th className="px-6 py-4">Type</th>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Actions</th>
@@ -248,11 +260,11 @@ export default function BOMChangeRequests() {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center text-gray-400">Loading requests...</td>
+                  <td colSpan="6" className="px-6 py-12 text-center text-gray-400">Loading requests...</td>
                 </tr>
               ) : requests.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center text-gray-400">No BOM change requests found</td>
+                  <td colSpan="6" className="px-6 py-12 text-center text-gray-400">No BOM change requests found</td>
                 </tr>
               ) : (
                 requests.map((request) => (
@@ -262,8 +274,13 @@ export default function BOMChangeRequests() {
                       <div className="text-xs text-gray-400 font-medium truncate max-w-[150px]">{request.description}</div>
                     </td>
                     <td className="px-6 py-5">
-                      <div className="text-sm font-semibold text-gray-800">{request.partName}</div>
-                      <div className="text-xs text-gray-500">{request.materialName}</div>
+                      <div className="text-sm font-semibold text-gray-800">
+                        {request.createdAt ? new Date(request.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : 'N/A'}
+                      </div>
+                      <div className="text-xs text-gray-500">IST</div>
+                    </td>
+                    <td className="px-6 py-5">
+                      <div className="text-sm font-medium text-gray-900">{request.submittedBy || 'Unknown'}</div>
                     </td>
                     <td className="px-6 py-5">
                       <span className="text-xs font-bold text-gray-500 py-1 px-2 rounded-md bg-gray-100 border border-gray-200 capitalize">
@@ -271,41 +288,32 @@ export default function BOMChangeRequests() {
                       </span>
                     </td>
                     <td className="px-6 py-5">
-                      <div className="flex items-center gap-2">
-                        {getStatusIcon(request.status)}
-                        <span className={`text-xs font-bold ${
-                          request.status === 'APPROVED' ? 'text-green-600' :
-                          request.status === 'REJECTED' ? 'text-red-600' :
-                          'text-blue-600'
-                        }`}>
-                          {request.status}
-                        </span>
-                      </div>
+                      {getStatusBadge(request.status)}
                     </td>
                     <td className="px-6 py-5">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openViewModal(request)}
-                          className="px-4 py-1.5 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition font-bold text-sm"
-                          title="View details"
+                          className="p-2 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition"
+                          title="View Details"
                         >
-                          View Details
+                          <Eye size={18} />
                         </button>
                         {request.status === 'SUBMITTED' && (
                           <>
                             <button
                               onClick={() => handleStatusChange(request.id, 'APPROVED')}
-                              className="px-4 py-1.5 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition font-bold text-sm"
-                              title="Approve request"
+                              className="p-2 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition"
+                              title="Approve Request"
                             >
-                              Approve
+                              <CheckCircle size={18} />
                             </button>
                             <button
                               onClick={() => handleStatusChange(request.id, 'REJECTED')}
-                              className="px-4 py-1.5 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition font-bold text-sm"
-                              title="Reject request"
+                              className="p-2 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition"
+                              title="Reject Request"
                             >
-                              Reject
+                              <XCircle size={18} />
                             </button>
                           </>
                         )}

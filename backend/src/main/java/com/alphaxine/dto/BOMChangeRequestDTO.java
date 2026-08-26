@@ -25,6 +25,8 @@ public class BOMChangeRequestDTO {
     private List<Map<String, Object>> dynamicItems;
     private List<BOMComponentDTO> components;
     private List<String> customColumns;
+    private String submittedBy;
+    private String createdAt;
 
     // Constructors
     public BOMChangeRequestDTO() {}
@@ -170,6 +172,14 @@ public class BOMChangeRequestDTO {
         this.status = status;
     }
 
+    public String getSubmittedBy() {
+        return submittedBy;
+    }
+
+    public void setSubmittedBy(String submittedBy) {
+        this.submittedBy = submittedBy;
+    }
+
     public List<BOMComponentDTO> getComponents() {
         return components;
     }
@@ -208,5 +218,13 @@ public class BOMChangeRequestDTO {
 
     public void setCustomColumns(List<String> customColumns) {
         this.customColumns = customColumns;
+    }
+
+    public String getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(String createdAt) {
+        this.createdAt = createdAt;
     }
 }

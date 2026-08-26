@@ -8,4 +8,6 @@ public interface AnalyticsService {
      * @param domain "all" | "BOM" | "MATERIAL" | "VENDOR" — narrows domain-specific breakdowns
      */
     Map<String, Object> getAnalyticsData(String range, String domain);
+    byte[] exportAnalyticsExcel(String range, String domain);
+    byte[] exportAnalyticsPdf(String range, String domain);
 }

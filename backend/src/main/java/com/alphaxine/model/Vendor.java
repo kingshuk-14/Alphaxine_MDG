@@ -93,6 +93,9 @@ public class Vendor {
     @Column(name = "reason_for_change", columnDefinition = "LONGTEXT")
     private String reasonForChange;
 
+    @Column(name = "submitted_by", length = 100)
+    private String submittedBy;
+
     @Column(length = 50)
     @Builder.Default
     private String status = "PENDING";

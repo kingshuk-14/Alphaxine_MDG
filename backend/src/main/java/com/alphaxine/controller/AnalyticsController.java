@@ -24,4 +24,27 @@ public class AnalyticsController {
     ) {
         return ResponseEntity.ok(analyticsService.getAnalyticsData(range, domain));
     }
+    @GetMapping("/export/excel")
+    public ResponseEntity<byte[]> exportAnalyticsExcel(
+            @RequestParam(name = "range", defaultValue = "30d") String range,
+            @RequestParam(name = "domain", defaultValue = "all") String domain
+    ) {
+        byte[] excelBytes = analyticsService.exportAnalyticsExcel(range, domain);
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"analytics_report.xlsx\"")
+                .header(org.springframework.http.HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .body(excelBytes);
+    }
+
+    @GetMapping("/export/pdf")
+    public ResponseEntity<byte[]> exportAnalyticsPdf(
+            @RequestParam(name = "range", defaultValue = "30d") String range,
+            @RequestParam(name = "domain", defaultValue = "all") String domain
+    ) {
+        byte[] pdfBytes = analyticsService.exportAnalyticsPdf(range, domain);
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"analytics_report.pdf\"")
+                .header(org.springframework.http.HttpHeaders.CONTENT_TYPE, "application/pdf")
+                .body(pdfBytes);
+    }
 }

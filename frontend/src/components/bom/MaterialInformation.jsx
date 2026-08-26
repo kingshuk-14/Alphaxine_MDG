@@ -368,7 +368,7 @@ export default function MaterialInformation({ formData, onInputChange }) {
             <button
               type="submit"
               disabled={isSaving}
-              className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium disabled:opacity-50"
+              className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-medium disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : 'Save Part'}
             </button>
@@ -423,7 +423,7 @@ export default function MaterialInformation({ formData, onInputChange }) {
             <button
               type="submit"
               disabled={isSaving}
-              className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium disabled:opacity-50"
+              className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-medium disabled:opacity-50"
             >
               {isSaving ? 'Saving...' : 'Save Usage'}
             </button>

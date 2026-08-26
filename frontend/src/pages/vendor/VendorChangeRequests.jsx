@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { vendorAPI } from '../../utils/vendorAPI';
+import { Eye, CheckCircle, XCircle, AlertCircle, Clock } from 'lucide-react';
 
 export default function VendorChangeRequests() {
   const [requests, setRequests] = useState([]);
@@ -34,14 +35,13 @@ export default function VendorChangeRequests() {
   };
 
   const getStatusBadge = (status) => {
-    const baseClasses = "px-3 py-1 rounded-full text-xs font-medium";
-    switch (status?.toUpperCase()) {
-      case 'APPROVED':
-        return <span className={`${baseClasses} bg-green-100 text-green-700`}>Approved</span>;
-      case 'REJECTED':
-        return <span className={`${baseClasses} bg-red-100 text-red-700`}>Rejected</span>;
-      default:
-        return <span className={`${baseClasses} bg-amber-100 text-amber-700`}>Pending</span>;
+    const s = status?.toUpperCase() || 'SUBMITTED';
+    if (s === 'APPROVED') {
+      return <span className="px-3 py-1 text-xs font-bold text-green-700 bg-green-100 rounded-full flex items-center gap-1.5 w-fit"><CheckCircle size={14} /> APPROVED</span>;
+    } else if (s === 'REJECTED') {
+      return <span className="px-3 py-1 text-xs font-bold text-red-700 bg-red-100 rounded-full flex items-center gap-1.5 w-fit"><AlertCircle size={14} /> REJECTED</span>;
+    } else {
+      return <span className="px-3 py-1 text-xs font-bold text-amber-700 bg-amber-100 rounded-full flex items-center gap-1.5 w-fit"><Clock size={14} /> SUBMITTED</span>;
     }
   };
 
@@ -74,6 +74,7 @@ export default function VendorChangeRequests() {
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Vendor Info</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Type</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Country/Curr</th>
+                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Requested By</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Status</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Date</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase text-right">Actions</th>
@@ -100,36 +101,39 @@ export default function VendorChangeRequests() {
                       <div>{req.country?.countryName || 'N/A'}</div>
                       <div className="text-xs">{req.currency?.currencyCode || 'N/A'}</div>
                     </td>
+                    <td className="px-6 py-4 text-slate-800 font-medium">
+                      {req.submittedBy || 'Unknown'}
+                    </td>
                     <td className="px-6 py-4">
                       {getStatusBadge(req.status)}
                     </td>
                     <td className="px-6 py-4 text-slate-500">
                       {new Date(req.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex justify-end gap-2">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => setSelectedRequest(req)}
-                          className="px-4 py-1.5 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition font-bold text-sm"
-                          title="View details"
+                          className="p-2 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition"
+                          title="View Details"
                         >
-                          View Details
+                          <Eye size={18} />
                         </button>
                         {req.status === 'PENDING' && (
                           <>
                             <button
                               onClick={() => handleAction(req.id, 'APPROVED')}
-                              className="px-4 py-1.5 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition font-bold text-sm"
-                              title="Approve request"
+                              className="p-2 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition"
+                              title="Approve Request"
                             >
-                              Approve
+                              <CheckCircle size={18} />
                             </button>
                             <button
                               onClick={() => handleAction(req.id, 'REJECTED')}
-                              className="px-4 py-1.5 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition font-bold text-sm"
-                              title="Reject request"
+                              className="p-2 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition"
+                              title="Reject Request"
                             >
-                              Reject
+                              <XCircle size={18} />
                             </button>
                           </>
                         )}
@@ -173,6 +177,10 @@ export default function VendorChangeRequests() {
                   <div>
                     <label className="text-xs text-slate-500 uppercase">Vendor Type</label>
                     <p className="text-sm text-slate-800 mt-1">{selectedRequest.vendorType?.typeName || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-500 uppercase">Requested By</label>
+                    <p className="text-sm font-medium text-slate-800 mt-1">{selectedRequest.submittedBy || 'Unknown'}</p>
                   </div>
                   <div>
                     <label className="text-xs text-slate-500 uppercase">Status</label>

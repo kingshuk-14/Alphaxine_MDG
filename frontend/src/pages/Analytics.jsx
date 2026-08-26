@@ -37,8 +37,8 @@ import { analyticsAPI } from "../utils/AnalyticsAPI";
 // ---------------------------------------------------------------------------
 const FALLBACK_DATA = {
   kpis: {
-    totalBomChangesYtd: 9350,
-    totalBomChangesYoyPct: 18,
+    totalChangesYtd: 9350,
+    totalChangesYoyPct: 18,
     avgApprovalTimeDays: 2.4,
     avgApprovalTimeTargetDays: 3,
     activeRuleViolations: 96,
@@ -197,24 +197,7 @@ const tooltipStyle = {
   },
 };
 
-// CSV export — flattens whichever series is passed in
-const exportToCsv = (filename, rows) => {
-  if (!rows || !rows.length) return;
-  const headers = Object.keys(rows[0]);
-  const csv = [
-    headers.join(","),
-    ...rows.map((row) =>
-      headers.map((h) => JSON.stringify(row[h] ?? "")).join(","),
-    ),
-  ].join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-};
+
 
 // ---------------------------------------------------------------------------
 export default function Analytics() {
@@ -264,12 +247,32 @@ export default function Analytics() {
     [data.ruleViolationsByDomain],
   );
 
-  const handleExportCsv = () => {
-    exportToCsv("bom-creation-trends.csv", data.bomCreationTrends);
+  const handleExportExcel = async () => {
+    try {
+      const blob = await analyticsAPI.exportExcel({ range, domain });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "analytics_report.xlsx";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Failed to export Excel", err);
+    }
   };
 
-  const handleExportPdf = () => {
-    window.print();
+  const handleExportPdf = async () => {
+    try {
+      const blob = await analyticsAPI.exportPdf({ range, domain });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "analytics_report.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Failed to export PDF", err);
+    }
   };
 
   if (loading) {
@@ -334,10 +337,10 @@ export default function Analytics() {
             <option value="VENDOR">Vendor</option>
           </select>
           <button
-            onClick={handleExportCsv}
+            onClick={handleExportExcel}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
           >
-            <Download size={16} /> CSV
+            <Download size={16} /> Excel
           </button>
           <button
             onClick={handleExportPdf}
@@ -349,14 +352,14 @@ export default function Analytics() {
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6 mb-8">
         <KpiCard
           icon={TrendingUp}
-          label="Total BOM Changes (YTD)"
-          value={kpis.totalBomChangesYtd.toLocaleString()}
-          sublabel={`+${kpis.totalBomChangesYoyPct}% vs last year`}
+          label={`Total ${domain === "MATERIAL" ? "Material" : domain === "VENDOR" ? "Vendor" : "BOM"} Changes (YTD)`}
+          value={kpis.totalChangesYtd.toLocaleString()}
+          sublabel={`+${kpis.totalChangesYoyPct}% vs last year`}
           color="border-red-500"
-          link="/bom/change-requests"
+          link={domain === "MATERIAL" ? "/material/list" : domain === "VENDOR" ? "/vendor/list" : "/bom/change-requests"}
         />
         <KpiCard
           icon={Clock}
@@ -396,11 +399,11 @@ export default function Analytics() {
         />
       </div>
 
-      {/* Row 1: BOM Creation Trends + Rule Violations by Domain */}
+      {/* Row 1: Creation Trends + Rule Violations by Domain */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
         <ChartCard
-          title="BOM Creation Trends"
-          subtitle="Monthly BOM lifecycle activity across all plants"
+          title={`${domain === "MATERIAL" ? "Material" : domain === "VENDOR" ? "Vendor Onboarding" : "BOM Creation"} Trends`}
+          subtitle={`Monthly ${domain === "MATERIAL" ? "Material" : domain === "VENDOR" ? "Vendor" : "BOM"} lifecycle activity`}
         >
           <ResponsiveContainer width="100%" height={300}>
             <AreaChart
