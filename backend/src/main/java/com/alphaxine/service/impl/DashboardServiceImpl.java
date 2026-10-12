@@ -59,6 +59,36 @@ public class DashboardServiceImpl implements DashboardService {
         return result;
     }
 
+    @Override
+    public Map<String, Object> getUserDashboardData(String username) {
+        List<BOMChangeRequest> bomRequests = bomChangeRequestRepository.findBySubmittedBy(username);
+        List<MaterialChangeRequest> materialRequests = materialChangeRequestRepository.findBySubmittedBy(username);
+        List<Vendor> vendors = vendorRepository.findBySubmittedBy(username);
+
+        long pending = bomRequests.stream().filter(r -> isPending(r.getStatus())).count() +
+                       materialRequests.stream().filter(r -> isPending(r.getStatus())).count() +
+                       vendors.stream().filter(v -> isPending(v.getStatus())).count();
+
+        long approved = bomRequests.stream().filter(r -> isApproved(r.getStatus())).count() +
+                        materialRequests.stream().filter(r -> isApproved(r.getStatus())).count() +
+                        vendors.stream().filter(v -> isApproved(v.getStatus())).count();
+
+        long rejected = bomRequests.stream().filter(r -> isRejected(r.getStatus())).count() +
+                        materialRequests.stream().filter(r -> isRejected(r.getStatus())).count() +
+                        vendors.stream().filter(v -> isRejected(v.getStatus())).count();
+
+        Map<String, Object> kpis = new LinkedHashMap<>();
+        kpis.put("pendingRequests", pending);
+        kpis.put("approvedRequests", approved);
+        kpis.put("rejectedRequests", rejected);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("kpis", kpis);
+        result.put("activityFeed", buildActivityFeed(bomRequests, materialRequests, vendors));
+        
+        return result;
+    }
+
     // ------------------------------------------------------------------
     // KPI Summary Cards (SRS 4.2)
     // ------------------------------------------------------------------
@@ -109,7 +139,14 @@ public class DashboardServiceImpl implements DashboardService {
                                                           List<Vendor> vendors) {
         List<Map<String, Object>> feed = new ArrayList<>();
 
-        for (BOMChangeRequest r : bomRequests) {
+        List<BOMChangeRequest> recentBoms = bomRequests.stream()
+                .sorted(Comparator.comparing(
+                        (BOMChangeRequest r) -> r.getUpdatedAt() != null ? r.getUpdatedAt() : r.getCreatedAt(),
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(ACTIVITY_FEED_LIMIT)
+                .collect(Collectors.toList());
+
+        for (BOMChangeRequest r : recentBoms) {
             LocalDateTime ts = r.getUpdatedAt() != null ? r.getUpdatedAt() : r.getCreatedAt();
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("domain", "BOM");
@@ -132,7 +169,14 @@ public class DashboardServiceImpl implements DashboardService {
             feed.add(entry);
         }
 
-        for (MaterialChangeRequest r : materialRequests) {
+        List<MaterialChangeRequest> recentMaterials = materialRequests.stream()
+                .sorted(Comparator.comparing(
+                        (MaterialChangeRequest r) -> r.getUpdatedAt() != null ? r.getUpdatedAt() : r.getCreatedAt(),
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(ACTIVITY_FEED_LIMIT)
+                .collect(Collectors.toList());
+
+        for (MaterialChangeRequest r : recentMaterials) {
             LocalDateTime ts = r.getUpdatedAt() != null ? r.getUpdatedAt() : r.getCreatedAt();
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("domain", "Material");
@@ -145,7 +189,14 @@ public class DashboardServiceImpl implements DashboardService {
             feed.add(entry);
         }
 
-        for (Vendor v : vendors) {
+        List<Vendor> recentVendors = vendors.stream()
+                .sorted(Comparator.comparing(
+                        (Vendor v) -> v.getUpdatedAt() != null ? v.getUpdatedAt() : v.getCreatedAt(),
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(ACTIVITY_FEED_LIMIT)
+                .collect(Collectors.toList());
+
+        for (Vendor v : recentVendors) {
             LocalDateTime ts = v.getUpdatedAt() != null ? v.getUpdatedAt() : v.getCreatedAt();
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("domain", "Vendor");

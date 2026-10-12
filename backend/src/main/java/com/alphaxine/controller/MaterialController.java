@@ -69,6 +69,22 @@ public class MaterialController {
         }
     }
 
+    @GetMapping("/my-change-requests")
+    public ResponseEntity<Map<String, Object>> getMyMaterialChangeRequests(@RequestParam String username) {
+        try {
+            List<MaterialChangeRequestDTO> changeRequests = materialService.getMyMaterialChangeRequests(username);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("data", changeRequests);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(errorResponse);
+        }
+    }
+
     @PostMapping("/change-request/{requestId}/approve")
     public ResponseEntity<Map<String, Object>> approveRequest(@PathVariable String requestId) {
         try {

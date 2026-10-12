@@ -16,7 +16,6 @@
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.2",
     "recharts": "^3.10.1",
-    "terser": "^5.46.1",
     "tesseract.js": "^7.0.0",
     "zustand": "^5.0.7"
   },

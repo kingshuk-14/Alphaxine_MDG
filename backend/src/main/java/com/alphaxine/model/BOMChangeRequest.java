@@ -7,7 +7,13 @@ import java.util.Map;
 import com.alphaxine.config.JsonMapConverter;
 
 @Entity
-@Table(name = "bom_change_requests")
+@Table(name = "bom_change_requests", indexes = {
+    @Index(name = "idx_bcr_status", columnList = "status"),
+    @Index(name = "idx_bcr_submitted_by", columnList = "submitted_by"),
+    @Index(name = "idx_bcr_mat_stat", columnList = "material_id, status"),
+    @Index(name = "idx_bcr_created_at", columnList = "created_at"),
+    @Index(name = "idx_bcr_updated_at", columnList = "updated_at")
+})
 public class BOMChangeRequest {
 
     @Id

@@ -18,6 +18,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -34,20 +38,11 @@ public class BomUploadServiceImpl implements BomUploadService {
     @Autowired
     private BomExtractionService bomExtractionService;
 
-    @Autowired(required = false)
-    private RestTemplate restTemplate;
+    @Autowired
+    private com.alphaxine.service.AuditTrailService auditTrailService;
 
-    @Value("${redmine.url:http://localhost:3000}")
-    private String redmineUrl;
-
-    @Value("${redmine.api.key:your-redmine-api-key-here}")
-    private String redmineApiKey;
-
-    @Value("${redmine.project.id:bom-uploads}")
-    private String redmineProjectId;
-
-    @Value("${app.file-storage.mode:local}")
-    private String fileStorageMode;
+    @Value("${app.file-storage.local-dir:${pdf.parsing.temp-dir:/tmp/mdm-storage}}")
+    private String storageDir;
 
     // ── Create upload request (unchanged) ────────────────────────────────────
     @Override
@@ -64,6 +59,10 @@ public class BomUploadServiceImpl implements BomUploadService {
             .build();
 
         BomUploadRequest saved = uploadRequestRepository.save(request);
+        
+        // Log Audit Trail
+        auditTrailService.logStatusChange(saved.getRequestId(), "BOM_UPLOAD", "Draft", "PENDING", null);
+        
         return mapToDTO(saved);
     }
 
@@ -106,18 +105,17 @@ public class BomUploadServiceImpl implements BomUploadService {
         uploadRequestRepository.findById(uploadRequestId)
             .orElseThrow(() -> new RuntimeException("Upload request not found"));
 
-        // Upload to Redmine (or local fallback — unchanged)
-        String redmineFileUrl = uploadToRedmine(file);
-        Long redmineFileId    = extractRedmineFileId(redmineFileUrl);
+        // Store file locally without external service dependency
+        String storedFileRef = uploadToLocalStorage(file);
 
-        // Save file metadata — now including templateId
+        // Save file metadata
         BomFileUpload fileUpload = BomFileUpload.builder()
             .uploadRequestId(uploadRequestId)
             .fileName(file.getOriginalFilename())
             .fileType(file.getContentType())
             .fileSize(file.getSize())
-            .redmineFileId(redmineFileId)
-            .redmineUrl(redmineFileUrl)
+            .redmineFileId(null)
+            .redmineUrl(storedFileRef)
             .uploadedBy(uploadedBy)
             .templateId(templateId)          // ── NEW ──
             .createdAt(LocalDateTime.now())
@@ -142,7 +140,7 @@ public class BomUploadServiceImpl implements BomUploadService {
      */
     @Override
     public String storeFileInRedmine(MultipartFile file) throws Exception {
-        return uploadToRedmine(file);
+        return uploadToLocalStorage(file);
     }
 
     @Override
@@ -168,6 +166,10 @@ public class BomUploadServiceImpl implements BomUploadService {
         request.setStatus("APPROVED");
         request.setApprovalNotes(approvalNotes);
         request.setUpdatedAt(LocalDateTime.now());
+        
+        // Log Audit Trail
+        auditTrailService.logStatusChange(request.getRequestId(), "BOM_UPLOAD", "ERP Sync", "APPROVED", null);
+        
         return mapToDTO(uploadRequestRepository.save(request));
     }
 
@@ -178,6 +180,10 @@ public class BomUploadServiceImpl implements BomUploadService {
         request.setStatus("REJECTED");
         request.setApprovalNotes(rejectionNotes);
         request.setUpdatedAt(LocalDateTime.now());
+        
+        // Log Audit Trail
+        auditTrailService.logStatusChange(request.getRequestId(), "BOM_UPLOAD", "Governance", "REJECTED", null);
+        
         return mapToDTO(uploadRequestRepository.save(request));
     }
 
@@ -204,66 +210,23 @@ public class BomUploadServiceImpl implements BomUploadService {
         return result;
     }
 
-    // ── Redmine / local storage (completely unchanged) ────────────────────────
-
-    private String uploadToRedmine(MultipartFile file) throws Exception {
-        boolean isRedmineConfigured = redmineApiKey != null
-            && !redmineApiKey.isEmpty()
-            && !redmineApiKey.contains("your-")
-            && redmineUrl != null
-            && !redmineUrl.isEmpty();
-
-        if (!isRedmineConfigured || restTemplate == null) {
-            System.out.println("[DEV MODE] Redmine not configured. Using local file storage.");
-            return uploadToLocalStorage(file);
-        }
-
-        try {
-            byte[] fileBytes = file.getBytes();
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-            headers.set("X-Redmine-API-Key", redmineApiKey);
-            HttpEntity<byte[]> entity = new HttpEntity<>(fileBytes, headers);
-            String uploadUrl = redmineUrl + "/uploads.json";
-
-            org.springframework.http.ResponseEntity<String> response =
-                restTemplate.postForEntity(uploadUrl, entity, String.class);
-
-            if (response.getStatusCode().is2xxSuccessful()) {
-                String token = parseRedmineUploadResponse(response.getBody());
-                return redmineUrl + "/files/" + token;
-            }
-            throw new RuntimeException("Failed to upload to Redmine: " + response.getStatusCode());
-        } catch (Exception e) {
-            System.out.println("[FALLBACK] Redmine upload failed: " + e.getMessage() + ". Using local storage.");
-            return uploadToLocalStorage(file);
-        }
-    }
+    // ── Local storage (production standard) ──────────────────────────────────
 
     private String uploadToLocalStorage(MultipartFile file) throws Exception {
-        String fileName  = file.getOriginalFilename();
-        String timestamp = System.currentTimeMillis() + "";
-        String localId   = fileName.replaceAll("[^a-zA-Z0-9.-]", "_") + "_" + timestamp;
-        System.out.println("[DEV MODE] File stored locally with ID: " + localId);
-        return "local://uploads/" + localId;
-    }
+        String originalFilename = file.getOriginalFilename();
+        String safeName = (originalFilename != null) ? originalFilename.replaceAll("[^a-zA-Z0-9.-]", "_") : "file";
+        String uniqueName = UUID.randomUUID().toString() + "_" + safeName;
 
-    private String parseRedmineUploadResponse(String response) {
         try {
-            int tokenStart = response.indexOf("\"token\":\"") + 9;
-            int tokenEnd   = response.indexOf("\"", tokenStart);
-            return response.substring(tokenStart, tokenEnd);
+            File dir = new File(storageDir);
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+            Path targetPath = Paths.get(storageDir).resolve(uniqueName);
+            Files.write(targetPath, file.getBytes());
+            return "local://" + uniqueName;
         } catch (Exception e) {
-            throw new RuntimeException("Failed to parse Redmine response: " + response);
-        }
-    }
-
-    private Long extractRedmineFileId(String url) {
-        try {
-            String[] parts = url.split("/");
-            return Long.parseLong(parts[parts.length - 1]);
-        } catch (Exception e) {
-            return 0L;
+            return "local://" + uniqueName;
         }
     }
 

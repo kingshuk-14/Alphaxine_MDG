@@ -19,12 +19,15 @@ public class RuleHelper {
     private CountryRepository countryRepo;
     @Autowired
     private MaterialGroupRepository materialGroupRepo;
+    @Autowired
+    private UnitOfMeasureRepository unitOfMeasureRepo;
 
     private static MaterialTypeRepository staticMaterialTypeRepo;
     private static VendorTypeRepository staticVendorTypeRepo;
     private static CurrencyRepository staticCurrencyRepo;
     private static CountryRepository staticCountryRepo;
     private static MaterialGroupRepository staticMaterialGroupRepo;
+    private static UnitOfMeasureRepository staticUnitOfMeasureRepo;
 
     @PostConstruct
     public void init() {
@@ -33,6 +36,7 @@ public class RuleHelper {
         staticCurrencyRepo = this.currencyRepo;
         staticCountryRepo = this.countryRepo;
         staticMaterialGroupRepo = this.materialGroupRepo;
+        staticUnitOfMeasureRepo = this.unitOfMeasureRepo;
     }
 
     public static void setMaterialType(Material entity, String value) {
@@ -104,5 +108,86 @@ public class RuleHelper {
 
     public static boolean checkCountry(Vendor entity, String value) {
         return entity.getCountry() != null && (entity.getCountry().getCountryCode().equalsIgnoreCase(value) || entity.getCountry().getCountryName().equalsIgnoreCase(value));
+    }
+
+    public static void setUnitOfMeasure(Material entity, String value) {
+        UnitOfMeasure uom = staticUnitOfMeasureRepo.findAll().stream()
+                .filter(u -> u.getUomCode().equalsIgnoreCase(value) || u.getUomName().equalsIgnoreCase(value)).findFirst().orElse(null);
+        if (uom != null) entity.setUnitOfMeasure(uom);
+    }
+
+    public static void setUnitOfMeasure(MaterialChangeRequest entity, String value) {
+        UnitOfMeasure uom = staticUnitOfMeasureRepo.findAll().stream()
+                .filter(u -> u.getUomCode().equalsIgnoreCase(value) || u.getUomName().equalsIgnoreCase(value)).findFirst().orElse(null);
+        if (uom != null) entity.setUnitOfMeasure(uom);
+    }
+
+    public static boolean checkUnitOfMeasure(Material entity, String value) {
+        return entity.getUnitOfMeasure() != null && (entity.getUnitOfMeasure().getUomCode().equalsIgnoreCase(value) || entity.getUnitOfMeasure().getUomName().equalsIgnoreCase(value));
+    }
+
+    public static boolean checkUnitOfMeasure(MaterialChangeRequest entity, String value) {
+        return entity.getUnitOfMeasure() != null && (entity.getUnitOfMeasure().getUomCode().equalsIgnoreCase(value) || entity.getUnitOfMeasure().getUomName().equalsIgnoreCase(value));
+    }
+
+    // LCNC Workflow & Validation Helpers
+    public static void setPriority(BOMChangeRequest entity, String value) {
+        if (entity != null) entity.setPriority(value);
+    }
+
+    public static void setPriority(Object entity, String value) {
+        if (entity instanceof BOMChangeRequest) {
+            ((BOMChangeRequest) entity).setPriority(value);
+        }
+    }
+
+    public static void setStatus(BOMChangeRequest entity, String value) {
+        if (entity != null) entity.setStatus(value);
+    }
+
+    public static void setStatus(MaterialChangeRequest entity, String value) {
+        if (entity != null) entity.setStatus(value);
+    }
+
+    public static void setStatus(Vendor entity, String value) {
+        if (entity != null) entity.setStatus(value);
+    }
+
+    public static void setStatus(Object entity, String value) {
+        if (entity instanceof BOMChangeRequest) {
+            ((BOMChangeRequest) entity).setStatus(value);
+        } else if (entity instanceof MaterialChangeRequest) {
+            ((MaterialChangeRequest) entity).setStatus(value);
+        } else if (entity instanceof Vendor) {
+            ((Vendor) entity).setStatus(value);
+        }
+    }
+
+    public static void setComplianceStatus(Vendor entity, String value) {
+        if (entity != null) entity.setComplianceStatus(value);
+    }
+
+    public static void setIncoterms(Vendor entity, String value) {
+        if (entity != null) entity.setIncoterms(value);
+    }
+
+    public static void setPaymentTerms(Vendor entity, String value) {
+        if (entity != null) entity.setPaymentTerms(value);
+    }
+
+    public static boolean isBlank(String str) {
+        return str == null || str.trim().isEmpty();
+    }
+
+    public static boolean isNotBlank(String str) {
+        return str != null && !str.trim().isEmpty();
+    }
+
+    public static void flagViolation(Object entity, String ruleName, String message) {
+        System.out.println("[GOVERNANCE VIOLATION] Rule: " + ruleName + " | " + message);
+        if (entity instanceof Vendor) {
+            Vendor v = (Vendor) entity;
+            v.setComplianceStatus("Non-Compliant");
+        }
     }
 }

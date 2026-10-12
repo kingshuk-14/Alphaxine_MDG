@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
+import { AuthContext } from '../../context/AuthContext'
 import { workflowAPI } from '../../utils/workflowAPI'
 import { materialAPI } from '../../utils/materialAPI'
 import { bomAPI } from '../../utils/bomAPI'
 import { bomUploadAPI } from '../../utils/bomUploadAPI'
 import { vendorAPI } from '../../utils/vendorAPI'
-import { Eye, CheckCircle, XCircle, Clock, AlertCircle, X, FileText, Search, Package, Wrench, Upload, Building } from 'lucide-react'
+import { Eye, CheckCircle, XCircle, Clock, AlertCircle, X, FileText, Search, Package, Wrench, Upload, Building, Layers, Users, Filter } from 'lucide-react'
+import AuditTrailModal from '../../components/workflow/AuditTrailModal'
 
 // Modal Component for Request Details
 const PendingDetailModal = ({ isOpen, onClose, request }) => {
@@ -23,9 +25,9 @@ const PendingDetailModal = ({ isOpen, onClose, request }) => {
             <div className="flex items-center gap-2">
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                 isMaterialRequest ? 'bg-purple-200 text-purple-800' : 
-                isBOMRequest ? 'bg-blue-200 text-blue-800' :
-                isBOMUploadRequest ? 'bg-green-200 text-green-800' :
-                'bg-orange-200 text-orange-800'
+                isBOMRequest ? 'bg-red-200 text-red-800' :
+                isBOMUploadRequest ? 'bg-red-200 text-red-800' :
+                'bg-green-200 text-green-800'
               }`}>
                 {isBOMUploadRequest ? 'BOM UPLOAD' : request.type}
               </span>
@@ -437,13 +439,28 @@ const PendingDetailModal = ({ isOpen, onClose, request }) => {
 }
 
 export default function PendingApprovals() {
+  const { permissions, user } = useContext(AuthContext)
   const [pendingRequests, setPendingRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false)
+  const [auditRequestId, setAuditRequestId] = useState('')
+  const [auditRequestTitle, setAuditRequestTitle] = useState('')
+  const [auditRequestSubtitle, setAuditRequestSubtitle] = useState('')
   const [counts, setCounts] = useState({ material: 0, bom: 0, bomUpload: 0, vendor: 0, total: 0 })
   const [filterType, setFilterType] = useState('ALL')
+  const [selectedUsers, setSelectedUsers] = useState([])
+  const [isUserFilterOpen, setIsUserFilterOpen] = useState(false)
+
+  const uniqueUsers = [...new Set(pendingRequests.map(r => r.submittedBy || 'Unknown'))].filter(Boolean).sort()
+
+  const toggleUserFilter = (u) => {
+    setSelectedUsers(prev => 
+      prev.includes(u) ? prev.filter(user => user !== u) : [...prev, u]
+    )
+  }
 
   const fetchPendingApprovals = async () => {
     try {
@@ -454,7 +471,6 @@ export default function PendingApprovals() {
       
       if (response.success) {
         let allRequests = response.data || []
-        let bomUploadCount = 0
         
         // Add BOM upload requests if available
         if (bomUploadResponse.success && bomUploadResponse.data) {
@@ -465,16 +481,35 @@ export default function PendingApprovals() {
             status: req.status
           }))
           allRequests = [...allRequests, ...bomUploadRequests]
-          bomUploadCount = bomUploadRequests.length
         }
+
+        // Apply domain filters based on user permissions
+        const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+        const filtersStr = permissions['Workflow Pending_FILTERS'];
+        const allowedDomains = filtersStr ? filtersStr.split(',') : ['BOM', 'MATERIAL', 'VENDOR'];
+
+        let filteredRequests = allRequests;
+        if (!isSuperAdmin && filtersStr) {
+          filteredRequests = allRequests.filter(req => {
+            if (req.type === 'BOM' || req.type === 'BOM_UPLOAD') return allowedDomains.includes('BOM');
+            if (req.type === 'MATERIAL') return allowedDomains.includes('MATERIAL');
+            if (req.type === 'VENDOR') return allowedDomains.includes('VENDOR');
+            return false;
+          });
+        }
+
+        const materialPendingCount = filteredRequests.filter(r => r.type === 'MATERIAL').length;
+        const bomPendingCount = filteredRequests.filter(r => r.type === 'BOM').length;
+        const bomUploadCount = filteredRequests.filter(r => r.type === 'BOM_UPLOAD').length;
+        const vendorPendingCount = filteredRequests.filter(r => r.type === 'VENDOR').length;
         
-        setPendingRequests(allRequests)
+        setPendingRequests(filteredRequests)
         setCounts({
-          material: response.materialPendingCount || 0,
-          bom: response.bomPendingCount || 0,
+          material: materialPendingCount,
+          bom: bomPendingCount,
           bomUpload: bomUploadCount,
-          vendor: response.vendorPendingCount || 0,
-          total: (response.totalPendingCount || 0) + bomUploadCount
+          vendor: vendorPendingCount,
+          total: materialPendingCount + bomPendingCount + bomUploadCount + vendorPendingCount
         })
       } else {
         setError(response.message || 'Failed to load pending approvals')
@@ -494,6 +529,19 @@ export default function PendingApprovals() {
   const handleView = (request) => {
     setSelectedRequest(request)
     setIsModalOpen(true)
+  }
+
+  const handleOpenAuditTrail = (request) => {
+    const rId = request.requestId || request.vendorNumber;
+    const title = request.type === 'MATERIAL' ? 'Material Update' : 
+                  request.type === 'BOM' ? 'BOM Update' : 
+                  request.type === 'VENDOR' ? 'Vendor Update' : 'BOM Upload';
+    const subtitle = request.type === 'VENDOR' ? request.vendorName : request.type === 'BOM_UPLOAD' ? request.description : (request.materialName || request.partName);
+    
+    setAuditRequestId(rId);
+    setAuditRequestTitle(title);
+    setAuditRequestSubtitle(subtitle);
+    setIsAuditModalOpen(true);
   }
 
   const handleApprove = async (request) => {
@@ -549,17 +597,11 @@ export default function PendingApprovals() {
   }
 
   const getTypeIcon = (type) => {
-    return type === 'MATERIAL' ? <Package size={16} /> : type === 'BOM' ? <Wrench size={16} /> : type === 'BOM_UPLOAD' ? <Upload size={16} /> : <Building size={16} />
+    return type === 'MATERIAL' ? <Package size={16} /> : (type === 'BOM' || type === 'BOM_UPLOAD') ? <Layers size={16} /> : <Users size={16} />
   }
 
-  const getTypeBadgeColor = (type) => {
-    return type === 'MATERIAL' 
-      ? 'bg-purple-100 text-purple-800 border-purple-300'
-      : type === 'BOM'
-      ? 'bg-blue-100 text-blue-800 border-blue-300'
-      : type === 'BOM_UPLOAD'
-      ? 'bg-green-100 text-green-800 border-green-300'
-      : 'bg-orange-100 text-orange-800 border-orange-300'
+  const getTypeBadgeColor = () => {
+    return 'bg-gray-100 text-gray-700 border-gray-200'
   }
 
   return (
@@ -583,27 +625,27 @@ export default function PendingApprovals() {
 
           {/* Stats Cards */}
           <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-            <div className="bg-white rounded-lg shadow border-l-4 border-indigo-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Total Pending</p>
-              <p className="text-3xl font-bold text-indigo-600 mt-1">{counts.total}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.total}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-purple-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Material</p>
-              <p className="text-3xl font-bold text-purple-600 mt-1">{counts.material}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.material}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-blue-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">BOM</p>
-              <p className="text-3xl font-bold text-blue-600 mt-1">{counts.bom}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.bom}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-green-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">BOM Upload</p>
-              <p className="text-3xl font-bold text-green-600 mt-1">{counts.bomUpload}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.bomUpload}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-orange-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Vendor</p>
-              <p className="text-3xl font-bold text-orange-600 mt-1">{counts.vendor}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.vendor}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-yellow-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Action Needed</p>
               <p className={`text-3xl font-bold ${counts.total > 0 ? 'text-yellow-600' : 'text-green-600'} mt-1`}>
                 {counts.total > 0 ? counts.total : '✓'}
@@ -642,7 +684,7 @@ export default function PendingApprovals() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            <Wrench size={16} className="inline mr-1" /> BOM ({counts.bom})
+            <Layers size={16} className="inline mr-1" /> BOM ({counts.bom})
           </button>
           <button
             onClick={() => setFilterType('BOM_UPLOAD')}
@@ -652,7 +694,7 @@ export default function PendingApprovals() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            <Upload size={16} className="inline mr-1" /> BOM Upload ({counts.bomUpload})
+            <Layers size={16} className="inline mr-1" /> BOM Upload ({counts.bomUpload})
           </button>
           <button
             onClick={() => setFilterType('VENDOR')}
@@ -662,8 +704,46 @@ export default function PendingApprovals() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            <Building size={16} className="inline mr-1" /> Vendor ({counts.vendor})
+            <Users size={16} className="inline mr-1" /> Vendor ({counts.vendor})
           </button>
+          
+          <div className="relative ml-auto">
+            <button 
+              onClick={() => setIsUserFilterOpen(!isUserFilterOpen)}
+              className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-2 border ${selectedUsers.length > 0 ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+            >
+              <Filter size={16} /> 
+              Requested By {selectedUsers.length > 0 && `(${selectedUsers.length})`}
+            </button>
+            
+            {isUserFilterOpen && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setIsUserFilterOpen(false)}></div>
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 z-20 py-2 max-h-60 overflow-y-auto">
+                  <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase border-b border-gray-100 mb-1 flex justify-between items-center">
+                    Filter by User
+                    {selectedUsers.length > 0 && (
+                      <button onClick={() => setSelectedUsers([])} className="text-indigo-600 hover:underline">Clear</button>
+                    )}
+                  </div>
+                  {uniqueUsers.map(u => (
+                    <label key={u} className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
+                        checked={selectedUsers.includes(u)}
+                        onChange={() => toggleUserFilter(u)}
+                      />
+                      <span className="text-sm text-gray-700 truncate">{u}</span>
+                    </label>
+                  ))}
+                  {uniqueUsers.length === 0 && (
+                    <div className="px-4 py-2 text-sm text-gray-500 italic">No users found</div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Content */}
@@ -686,9 +766,12 @@ export default function PendingApprovals() {
               </div>
             </div>
           ) : (() => {
-            const filteredRequests = filterType === 'ALL' 
+            const baseFilteredRequests = filterType === 'ALL' 
               ? pendingRequests 
               : pendingRequests.filter(r => r.type === filterType)
+            const filteredRequests = selectedUsers.length === 0 
+              ? baseFilteredRequests 
+              : baseFilteredRequests.filter(r => selectedUsers.includes(r.submittedBy || 'Unknown'))
             return filteredRequests.length === 0 ? (
               <div className="p-12 text-center">
                 <CheckCircle className="text-green-500 mx-auto mb-4" size={48} />
@@ -723,7 +806,13 @@ export default function PendingApprovals() {
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className="font-mono font-semibold text-indigo-600 text-sm">{request.requestId || request.vendorNumber}</span>
+                          <button 
+                            onClick={() => handleOpenAuditTrail(request)}
+                            className="font-mono font-semibold text-indigo-600 hover:text-indigo-800 hover:underline text-sm transition-all"
+                            title="View Audit Trail"
+                          >
+                            {request.requestId || request.vendorNumber}
+                          </button>
                         </td>
                         <td className="px-6 py-4">
                           <div className="text-sm">
@@ -789,6 +878,15 @@ export default function PendingApprovals() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         request={selectedRequest}
+      />
+
+      {/* Audit Trail Modal */}
+      <AuditTrailModal 
+        isOpen={isAuditModalOpen}
+        onClose={() => setIsAuditModalOpen(false)}
+        requestId={auditRequestId}
+        requestTitle={auditRequestTitle}
+        requestSubtitle={auditRequestSubtitle}
       />
     </div>
   )

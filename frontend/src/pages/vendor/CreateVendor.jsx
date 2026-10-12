@@ -245,7 +245,7 @@ export default function CreateVendor() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Full Vendor Name *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Full Vendor Name<span className="text-red-500 ml-1">*</span></label>
                 <input type="text" name="vendorName" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.vendorName} onChange={handleChange} required />
               </div>
               <div>
@@ -253,7 +253,7 @@ export default function CreateVendor() {
                 <input type="text" name="vendorShortName" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.vendorShortName} onChange={handleChange} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Vendor Type *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Vendor Type<span className="text-red-500 ml-1">*</span></label>
                 <div className="flex gap-2">
                   <select name="vendorType" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.vendorType} onChange={handleChange} required>
                     <option value="">Select type</option>
@@ -263,7 +263,7 @@ export default function CreateVendor() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tax ID / VAT Registration (BR-225)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Tax ID / VAT Registration</label>
                 <input type="text" name="taxId" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.taxId} onChange={handleChange} />
               </div>
               <div>
@@ -315,7 +315,7 @@ export default function CreateVendor() {
                 <input type="text" name="iban" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.iban} onChange={handleChange} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Country *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Country<span className="text-red-500 ml-1">*</span></label>
                 <div className="flex gap-2">
                   <select name="country" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.country} onChange={handleChange} required>
                     <option value="">Select country</option>
@@ -325,7 +325,7 @@ export default function CreateVendor() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Currency *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Currency<span className="text-red-500 ml-1">*</span></label>
                 <div className="flex gap-2">
                   <select name="currency" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.currency} onChange={handleChange} required>
                     <option value="">Select currency</option>
@@ -381,7 +381,7 @@ export default function CreateVendor() {
         {/* Reason for Change */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="p-6">
-            <label className="block text-sm font-medium text-slate-700 mb-1">Reason for Request *</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Reason for Request<span className="text-red-500 ml-1">*</span></label>
             <textarea name="reasonForChange" rows="3" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" value={formData.reasonForChange} onChange={handleChange} required></textarea>
           </div>
           <div className="bg-slate-50 px-6 py-4 flex justify-end gap-3 border-t border-slate-100">

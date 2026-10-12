@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
+import { AuthContext } from '../../context/AuthContext'
 import { workflowAPI } from '../../utils/workflowAPI'
-import { Eye, CheckCircle, AlertCircle, X, DownloadCloud, Filter, Download, Clock, Search, Package, Wrench, Upload, Building } from 'lucide-react'
+import { Eye, CheckCircle, AlertCircle, X, DownloadCloud, Filter, Download, Clock, Search, Package, Wrench, Upload, Building, Layers, Users } from 'lucide-react'
+import AuditTrailModal from '../../components/workflow/AuditTrailModal'
 
 // Modal Component for Request Details
 const CompletedDetailModal = ({ isOpen, onClose, request }) => {
@@ -202,13 +204,28 @@ const CompletedDetailModal = ({ isOpen, onClose, request }) => {
 }
 
 export default function CompletedRequests() {
+  const { permissions, user } = useContext(AuthContext)
   const [completedRequests, setCompletedRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [counts, setCounts] = useState({ material: 0, bom: 0, vendor: 0, total: 0 })
+  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false)
+  const [auditRequestId, setAuditRequestId] = useState('')
+  const [auditRequestTitle, setAuditRequestTitle] = useState('')
+  const [auditRequestSubtitle, setAuditRequestSubtitle] = useState('')
+  const [counts, setCounts] = useState({ material: 0, bom: 0, bomUpload: 0, vendor: 0, total: 0 })
   const [filterType, setFilterType] = useState('ALL')
+  const [selectedUsers, setSelectedUsers] = useState([])
+  const [isUserFilterOpen, setIsUserFilterOpen] = useState(false)
+
+  const uniqueUsers = [...new Set(completedRequests.map(r => r.submittedBy || 'Unknown'))].filter(Boolean).sort()
+
+  const toggleUserFilter = (u) => {
+    setSelectedUsers(prev => 
+      prev.includes(u) ? prev.filter(user => user !== u) : [...prev, u]
+    )
+  }
 
   const fetchCompletedRequests = async () => {
     try {
@@ -216,12 +233,35 @@ export default function CompletedRequests() {
       setError(null)
       const response = await workflowAPI.getCompletedRequests()
       if (response.success) {
-        setCompletedRequests(response.data || [])
+        let allRequests = response.data || []
+
+        // Apply domain filters based on user permissions
+        const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+        const filtersStr = permissions['Workflow Completed_FILTERS'];
+        const allowedDomains = filtersStr ? filtersStr.split(',') : ['BOM', 'MATERIAL', 'VENDOR'];
+
+        let filteredRequests = allRequests;
+        if (!isSuperAdmin && filtersStr) {
+          filteredRequests = allRequests.filter(req => {
+            if (req.type === 'BOM' || req.type === 'BOM_UPLOAD') return allowedDomains.includes('BOM');
+            if (req.type === 'MATERIAL') return allowedDomains.includes('MATERIAL');
+            if (req.type === 'VENDOR') return allowedDomains.includes('VENDOR');
+            return false;
+          });
+        }
+
+        const materialCompletedCount = filteredRequests.filter(r => r.type === 'MATERIAL').length;
+        const bomCompletedCount = filteredRequests.filter(r => r.type === 'BOM').length;
+        const bomUploadCompletedCount = filteredRequests.filter(r => r.type === 'BOM_UPLOAD').length;
+        const vendorCompletedCount = filteredRequests.filter(r => r.type === 'VENDOR').length;
+
+        setCompletedRequests(filteredRequests)
         setCounts({
-          material: response.materialCompletedCount || 0,
-          bom: response.bomCompletedCount || 0,
-          vendor: response.vendorCompletedCount || 0,
-          total: response.totalCompletedCount || 0
+          material: materialCompletedCount,
+          bom: bomCompletedCount,
+          bomUpload: bomUploadCompletedCount,
+          vendor: vendorCompletedCount,
+          total: materialCompletedCount + bomCompletedCount + bomUploadCompletedCount + vendorCompletedCount
         })
       } else {
         setError(response.message || 'Failed to load completed requests')
@@ -243,16 +283,25 @@ export default function CompletedRequests() {
     setIsModalOpen(true)
   }
 
-  const getTypeIcon = (type) => {
-    return type === 'MATERIAL' ? <Package size={16} /> : type === 'BOM' ? <Wrench size={16} /> : <Building size={16} />
+  const handleOpenAuditTrail = (request) => {
+    const rId = request.requestId || request.vendorNumber;
+    const title = request.type === 'MATERIAL' ? 'Material Update' : 
+                  request.type === 'BOM' ? 'BOM Update' : 
+                  request.type === 'VENDOR' ? 'Vendor Update' : 'BOM Upload';
+    const subtitle = request.type === 'VENDOR' ? request.vendorName : request.type === 'BOM_UPLOAD' ? request.description : (request.materialName || request.partName);
+    
+    setAuditRequestId(rId);
+    setAuditRequestTitle(title);
+    setAuditRequestSubtitle(subtitle);
+    setIsAuditModalOpen(true);
   }
 
-  const getTypeBadgeColor = (type) => {
-    return type === 'MATERIAL' 
-      ? 'bg-purple-100 text-purple-800 border-purple-300'
-      : type === 'BOM'
-      ? 'bg-blue-100 text-blue-800 border-blue-300'
-      : 'bg-orange-100 text-orange-800 border-orange-300'
+  const getTypeIcon = (type) => {
+    return type === 'MATERIAL' ? <Package size={16} /> : (type === 'BOM' || type === 'BOM_UPLOAD') ? <Layers size={16} /> : <Users size={16} />
+  }
+
+  const getTypeBadgeColor = () => {
+    return 'bg-gray-100 text-gray-700 border-gray-200'
   }
 
   const filteredRequests = filterType === 'ALL' 
@@ -280,25 +329,25 @@ export default function CompletedRequests() {
 
           {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <div className="bg-white rounded-lg shadow border-l-4 border-green-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Total Completed</p>
-              <p className="text-3xl font-bold text-green-600 mt-1">{counts.total}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.total}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-purple-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Material</p>
-              <p className="text-3xl font-bold text-purple-600 mt-1">{counts.material}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.material}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-blue-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">BOM</p>
-              <p className="text-3xl font-bold text-blue-600 mt-1">{counts.bom}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.bom}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-orange-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Vendor</p>
-              <p className="text-3xl font-bold text-orange-600 mt-1">{counts.vendor}</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">{counts.vendor}</p>
             </div>
-            <div className="bg-white rounded-lg shadow border-l-4 border-emerald-600 p-4">
+            <div className="bg-gray-100 rounded-lg shadow border-l-4 border-gray-200 p-4">
               <p className="text-gray-600 text-xs font-semibold uppercase tracking-wide">Success Rate</p>
-              <p className="text-3xl font-bold text-emerald-600 mt-1">100%</p>
+              <p className="text-3xl font-bold text-gray-900 mt-1">100%</p>
             </div>
           </div>
         </div>
@@ -333,7 +382,17 @@ export default function CompletedRequests() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            <Wrench size={16} className="inline mr-1" /> BOM ({counts.bom})
+            <Layers size={16} className="inline mr-1" /> BOM ({counts.bom})
+          </button>
+          <button
+            onClick={() => setFilterType('BOM_UPLOAD')}
+            className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-1 ${
+              filterType === 'BOM_UPLOAD'
+                ? 'bg-amber-600 text-white'
+                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            <Layers size={16} className="inline mr-1" /> BOM Upload ({counts.bomUpload})
           </button>
           <button
             onClick={() => setFilterType('VENDOR')}
@@ -343,8 +402,46 @@ export default function CompletedRequests() {
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
-            <Building size={16} className="inline mr-1" /> Vendor ({counts.vendor})
+            <Users size={16} className="inline mr-1" /> Vendor ({counts.vendor})
           </button>
+          
+          <div className="relative ml-auto">
+            <button 
+              onClick={() => setIsUserFilterOpen(!isUserFilterOpen)}
+              className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-2 border ${selectedUsers.length > 0 ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+            >
+              <Filter size={16} /> 
+              Requested By {selectedUsers.length > 0 && `(${selectedUsers.length})`}
+            </button>
+            
+            {isUserFilterOpen && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setIsUserFilterOpen(false)}></div>
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 z-20 py-2 max-h-60 overflow-y-auto">
+                  <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase border-b border-gray-100 mb-1 flex justify-between items-center">
+                    Filter by User
+                    {selectedUsers.length > 0 && (
+                      <button onClick={() => setSelectedUsers([])} className="text-indigo-600 hover:underline">Clear</button>
+                    )}
+                  </div>
+                  {uniqueUsers.map(u => (
+                    <label key={u} className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4"
+                        checked={selectedUsers.includes(u)}
+                        onChange={() => toggleUserFilter(u)}
+                      />
+                      <span className="text-sm text-gray-700 truncate">{u}</span>
+                    </label>
+                  ))}
+                  {uniqueUsers.length === 0 && (
+                    <div className="px-4 py-2 text-sm text-gray-500 italic">No users found</div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Content */}
@@ -366,7 +463,14 @@ export default function CompletedRequests() {
                 </div>
               </div>
             </div>
-          ) : filteredRequests.length === 0 ? (
+          ) : (() => {
+            const baseFilteredRequests = filterType === 'ALL' 
+              ? completedRequests 
+              : completedRequests.filter(r => r.type === filterType)
+            const filteredRequests = selectedUsers.length === 0 
+              ? baseFilteredRequests 
+              : baseFilteredRequests.filter(r => selectedUsers.includes(r.submittedBy || 'Unknown'))
+            return filteredRequests.length === 0 ? (
             <div className="p-12 text-center">
               <CheckCircle className="text-green-500 mx-auto mb-4" size={48} />
               <h3 className="text-xl font-semibold text-gray-900 mb-2">No Completed Requests</h3>
@@ -400,7 +504,13 @@ export default function CompletedRequests() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="font-mono font-semibold text-green-600 text-sm">{request.requestId || request.vendorNumber}</span>
+                        <button 
+                          onClick={() => handleOpenAuditTrail(request)}
+                          className="font-mono font-semibold text-green-600 hover:text-green-800 hover:underline text-sm transition-all"
+                          title="View Audit Trail"
+                        >
+                          {request.requestId || request.vendorNumber}
+                        </button>
                       </td>
                       <td className="px-6 py-4">
                         <div className="text-sm">
@@ -425,20 +535,23 @@ export default function CompletedRequests() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center">
-                        <button
-                          onClick={() => handleView(request)}
-                          className="px-4 py-1.5 border-[1.5px] border-[#6366f1] text-[#6366f1] rounded-md hover:bg-[#6366f1]/10 transition font-bold text-sm"
-                          title="View details"
-                        >
-                          View Details
-                        </button>
+                        <div className="flex justify-center">
+                          <button
+                            onClick={() => handleView(request)}
+                            className="p-2 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition"
+                            title="View Details"
+                          >
+                            <Eye size={18} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
+            );
+          })()}
         </div>
       </div>
 
@@ -447,6 +560,15 @@ export default function CompletedRequests() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         request={selectedRequest}
+      />
+
+      {/* Audit Trail Modal */}
+      <AuditTrailModal 
+        isOpen={isAuditModalOpen}
+        onClose={() => setIsAuditModalOpen(false)}
+        requestId={auditRequestId}
+        requestTitle={auditRequestTitle}
+        requestSubtitle={auditRequestSubtitle}
       />
     </div>
   )

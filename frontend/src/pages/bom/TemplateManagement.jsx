@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useContext } from 'react'
 import { templateAPI } from '../../utils/templateAPI'
 import { Plus, Edit2, Trash2, CheckCircle, XCircle, Search, LayoutTemplate, Scan, Loader2, AlertTriangle } from 'lucide-react'
-import Tesseract from 'tesseract.js'
+// Tesseract is loaded dynamically on demand
 import { AuthContext } from '../../context/AuthContext'
 
 export default function TemplateManagement() {
@@ -110,6 +110,8 @@ export default function TemplateManagement() {
 
       // If it's an image, process with Tesseract locally
       if (fileType.startsWith('image/')) {
+        const TesseractModule = await import('tesseract.js')
+        const Tesseract = TesseractModule.default || TesseractModule
         const result = await Tesseract.recognize(
           file,
           'eng',

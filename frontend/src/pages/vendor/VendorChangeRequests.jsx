@@ -1,21 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { vendorAPI } from '../../utils/vendorAPI';
 import { Eye, CheckCircle, XCircle, AlertCircle, Clock } from 'lucide-react';
+import { AuthContext } from '../../context/AuthContext';
+import AuditTrailTab from '../../components/workflow/AuditTrailTab';
 
 export default function VendorChangeRequests() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const [activeTab, setActiveTab] = useState('DETAILS');
+  const { user } = useContext(AuthContext);
+
+  const handleView = (req) => {
+    setSelectedRequest(req);
+    setActiveTab('DETAILS');
+  };
 
   useEffect(() => {
-    fetchRequests();
-  }, []);
+    if (user?.username) {
+      fetchRequests();
+    }
+  }, [user]);
 
   const fetchRequests = async () => {
     setLoading(true);
     try {
-      const data = await vendorAPI.getMyChangeRequests();
+      const data = await vendorAPI.getMyChangeRequests(user?.username);
       setRequests(data);
     } catch (err) {
       setError(err.message);
@@ -24,15 +35,7 @@ export default function VendorChangeRequests() {
     }
   };
 
-  const handleAction = async (id, status) => {
-    try {
-      await vendorAPI.updateStatus(id, status);
-      setSelectedRequest(null);
-      fetchRequests(); // Refresh list
-    } catch (err) {
-      alert('Error updating status: ' + err.message);
-    }
-  };
+  // Approval actions removed for "My" change requests
 
   const getStatusBadge = (status) => {
     const s = status?.toUpperCase() || 'SUBMITTED';
@@ -54,9 +57,9 @@ export default function VendorChangeRequests() {
   }
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="p-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">Vendor Change Requests</h1>
+        <h1 className="text-2xl font-bold text-slate-800">My Vendor Change Requests</h1>
         <p className="text-slate-500">Track and manage your vendor creation/modification requests.</p>
       </div>
 
@@ -66,21 +69,21 @@ export default function VendorChangeRequests() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Vendor Info</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Type</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Country/Curr</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Requested By</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Status</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Date</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase text-right">Actions</th>
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Vendor Info</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Type</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Country/Curr</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Requested By</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="bg-white divide-y divide-gray-100 text-sm">
               {requests.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="px-6 py-12 text-center text-slate-500">
@@ -89,7 +92,7 @@ export default function VendorChangeRequests() {
                 </tr>
               ) : (
                 requests.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={req.id} className="hover:bg-gray-50/50 transition">
                     <td className="px-6 py-4">
                       <div className="font-medium text-slate-800">{req.vendorName}</div>
                       <div className="text-xs text-slate-500">{req.vendorNumber}</div>
@@ -113,30 +116,12 @@ export default function VendorChangeRequests() {
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => setSelectedRequest(req)}
+                          onClick={() => handleView(req)}
                           className="p-2 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition"
                           title="View Details"
                         >
                           <Eye size={18} />
                         </button>
-                        {req.status === 'PENDING' && (
-                          <>
-                            <button
-                              onClick={() => handleAction(req.id, 'APPROVED')}
-                              className="p-2 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition"
-                              title="Approve Request"
-                            >
-                              <CheckCircle size={18} />
-                            </button>
-                            <button
-                              onClick={() => handleAction(req.id, 'REJECTED')}
-                              className="p-2 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition"
-                              title="Reject Request"
-                            >
-                              <XCircle size={18} />
-                            </button>
-                          </>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -161,7 +146,25 @@ export default function VendorChangeRequests() {
               </button>
             </div>
 
+            {/* Tabs Header */}
+            <div className="px-6 flex border-b border-slate-200 bg-slate-50">
+              <button 
+                className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'DETAILS' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                onClick={() => setActiveTab('DETAILS')}
+              >
+                Request Details
+              </button>
+              <button 
+                className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'AUDIT' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                onClick={() => setActiveTab('AUDIT')}
+              >
+                Audit Trail
+              </button>
+            </div>
+
             <div className="p-6 space-y-6">
+              {activeTab === 'DETAILS' ? (
+                <>
               {/* General Information */}
               <div>
                 <h3 className="text-sm font-semibold text-slate-600 uppercase mb-3">General Information</h3>
@@ -239,29 +242,17 @@ export default function VendorChangeRequests() {
                   </div>
                   <div>
                     <label className="text-xs text-slate-500 uppercase">Created At</label>
-                    <p className="text-xs text-slate-600 mt-1">{new Date(selectedRequest.createdAt).toLocaleString()}</p>
+                    <p className="text-xs text-slate-600 mt-1">{new Date(typeof selectedRequest.createdAt === 'string' && !selectedRequest.createdAt.includes('Z') && !selectedRequest.createdAt.includes('+') ? selectedRequest.createdAt + 'Z' : selectedRequest.createdAt).toLocaleString()}</p>
                   </div>
                 </div>
               </div>
+              </>
+              ) : (
+                <AuditTrailTab requestId={selectedRequest.vendorNumber} />
+              )}
 
               {/* Actions */}
               <div className="border-t border-slate-200 pt-6 flex gap-3">
-                {selectedRequest.status === 'PENDING' && (
-                  <>
-                    <button
-                      onClick={() => handleAction(selectedRequest.id, 'APPROVED')}
-                      className="flex-1 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition font-medium text-sm"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      onClick={() => handleAction(selectedRequest.id, 'REJECTED')}
-                      className="flex-1 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition font-medium text-sm"
-                    >
-                      Reject
-                    </button>
-                  </>
-                )}
                 <button
                   onClick={() => setSelectedRequest(null)}
                   className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded hover:bg-slate-100 transition font-medium text-sm"

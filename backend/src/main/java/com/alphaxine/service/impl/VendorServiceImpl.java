@@ -31,6 +31,7 @@ public class VendorServiceImpl implements VendorService {
     private final CurrencyRepository currencyRepository;
     private final com.alphaxine.repository.ErpSyncLogRepository erpSyncLogRepository;
     private final com.alphaxine.service.DroolsRuleEngineService droolsRuleEngineService;
+    private final com.alphaxine.service.AuditTrailService auditTrailService;
 
     @Override
     public Vendor createVendor(Vendor vendor) {
@@ -42,6 +43,9 @@ public class VendorServiceImpl implements VendorService {
         droolsRuleEngineService.fireRulesForEntity(vendor);
         
         Vendor savedVendor = vendorRepository.save(vendor);
+        
+        // Log Audit Trail
+        auditTrailService.logStatusChange(savedVendor.getVendorNumber(), "VENDOR", "Draft", "PENDING", null);
         
         return savedVendor;
     }
@@ -82,7 +86,12 @@ public class VendorServiceImpl implements VendorService {
     }
 
     @Override
-    public List<Vendor> getMyChangeRequests() {
+    public List<Vendor> getMyChangeRequests(String username) {
+        return vendorRepository.findBySubmittedBy(username);
+    }
+
+    @Override
+    public List<Vendor> getAllChangeRequests() {
         return vendorRepository.findAll();
     }
 
@@ -144,6 +153,10 @@ public class VendorServiceImpl implements VendorService {
             erpSyncLogRepository.save(log);
         }
         
+        // Log Audit Trail
+        String stage = "APPROVED".equalsIgnoreCase(status) ? "ERP Sync" : "Governance";
+        auditTrailService.logStatusChange(savedVendor.getVendorNumber(), "VENDOR", stage, status, null);
+
         return savedVendor;
     }
 
@@ -196,6 +209,10 @@ public class VendorServiceImpl implements VendorService {
                         .build();
                 erpSyncLogRepository.save(log);
             }
+            
+            // Log Audit Trail
+            String stage = "APPROVED".equals(status) ? "ERP Sync" : "Governance";
+            auditTrailService.logStatusChange(updatedVendor.getVendorNumber(), "VENDOR", stage, status, null);
             
             response.put("success", true);
             response.put("message", "Vendor request " + status.toLowerCase() + " successfully");

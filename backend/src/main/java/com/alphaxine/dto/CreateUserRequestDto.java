@@ -11,7 +11,11 @@ import lombok.NoArgsConstructor;
 @Builder
 public class CreateUserRequestDto {
     private String username;
+    private String email;
     private String fullName;
     private String password;
     private String role;
+    private String loginUrl;
+    private String notificationMethod;
+    private Boolean informViaEmail;
 }

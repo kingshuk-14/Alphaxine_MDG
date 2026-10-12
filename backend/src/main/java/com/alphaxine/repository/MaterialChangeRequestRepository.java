@@ -10,5 +10,6 @@ import java.util.Optional;
 public interface MaterialChangeRequestRepository extends JpaRepository<MaterialChangeRequest, Long> {
     Optional<MaterialChangeRequest> findByRequestId(String requestId);
     List<MaterialChangeRequest> findByStatus(String status);
+    List<MaterialChangeRequest> findBySubmittedBy(String submittedBy);
     List<MaterialChangeRequest> findAll();
 }

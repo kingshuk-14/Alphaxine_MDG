@@ -43,4 +43,20 @@ public class ErpSyncController {
         List<ErpSyncLog> logs = erpSyncLogRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
         return ResponseEntity.ok(logs);
     }
+
+    @org.springframework.web.bind.annotation.PostMapping("/sync-vendors")
+    public ResponseEntity<Map<String, String>> triggerVendorSync() {
+        erpIntegrationService.syncVendorsToErp();
+        Map<String, String> res = new HashMap<>();
+        res.put("message", "Vendor sync completed.");
+        return ResponseEntity.ok(res);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/sync-materials")
+    public ResponseEntity<Map<String, String>> triggerMaterialSync() {
+        erpIntegrationService.syncMaterialsToErp();
+        Map<String, String> res = new HashMap<>();
+        res.put("message", "Material sync completed.");
+        return ResponseEntity.ok(res);
+    }
 }

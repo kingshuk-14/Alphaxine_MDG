@@ -72,13 +72,13 @@ export default function ViewGovernanceRuleModal({ rule, onClose }) {
                 <div>
                   <label className="text-xs text-gray-500 font-medium">Created</label>
                   <p className="text-sm text-gray-700 mt-1">
-                    {rule.createdAt ? new Date(rule.createdAt).toLocaleString() : 'N/A'}
+                    {rule.createdAt ? new Date(typeof rule.createdAt === 'string' && !rule.createdAt.includes('Z') && !rule.createdAt.includes('+') ? rule.createdAt + 'Z' : rule.createdAt).toLocaleString() : 'N/A'}
                   </p>
                 </div>
                 <div>
                   <label className="text-xs text-gray-500 font-medium">Last Modified</label>
                   <p className="text-sm text-gray-700 mt-1">
-                    {rule.lastModified ? new Date(rule.lastModified).toLocaleString() : 'N/A'}
+                    {rule.lastModified ? new Date(typeof rule.lastModified === 'string' && !rule.lastModified.includes('Z') && !rule.lastModified.includes('+') ? rule.lastModified + 'Z' : rule.lastModified).toLocaleString() : 'N/A'}
                   </p>
                 </div>
               </div>

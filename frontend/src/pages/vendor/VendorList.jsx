@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { vendorAPI } from '../../utils/vendorAPI';
+import { Search } from 'lucide-react';
 
 export default function VendorList() {
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     fetchVendors();
@@ -22,6 +24,12 @@ export default function VendorList() {
     }
   };
 
+  const filteredVendors = vendors.filter(v => 
+    v.vendorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    v.vendorNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (v.vendorShortName && v.vendorShortName.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+
   if (loading) {
     return (
       <div className="p-8 flex justify-center items-center h-full">
@@ -31,7 +39,7 @@ export default function VendorList() {
   }
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="p-8">
       <div className="mb-6 flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Vendor Master List</h1>
@@ -48,29 +56,42 @@ export default function VendorList() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        {/* Toolbar */}
+        <div className="p-4 border-b border-gray-100 flex flex-wrap gap-4 items-center justify-between bg-gray-50/50">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input 
+              type="text"
+              placeholder="Search vendors..."
+              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Vendor Number</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Vendor Name</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Short Name</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Type</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">Country/Currency</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-600 uppercase">CreatedAt</th>
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Vendor Number</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Vendor Name</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Short Name</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Type</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Country/Currency</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">CreatedAt</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {vendors.length === 0 ? (
+            <tbody className="bg-white divide-y divide-gray-100 text-sm">
+              {filteredVendors.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="px-6 py-12 text-center text-slate-500">
-                    No approved vendors found in the system.
+                    No approved vendors found matching your search.
                   </td>
                 </tr>
               ) : (
-                vendors.map((vendor) => (
-                  <tr key={vendor.id} className="hover:bg-slate-50 transition-colors">
+                filteredVendors.map((vendor) => (
+                  <tr key={vendor.id} className="hover:bg-gray-50/50 transition">
                     <td className="px-6 py-4 font-mono font-medium text-slate-800">
                       {vendor.vendorNumber}
                     </td>

@@ -33,7 +33,7 @@ public class DocumentStorageServiceImpl implements DocumentStorageService {
     private final MdgAutofillSessionRepository autofillSessionRepository;
     private final ObjectMapper objectMapper;
 
-    @Value("${pdf.parsing.temp-dir:C:/Users/SUBHANKAR/.gemini/antigravity-ide/scratch/pdf-parser}")
+    @Value("${pdf.parsing.temp-dir:/tmp/pdf-parser}")
     private String tempDir;
 
     @Override

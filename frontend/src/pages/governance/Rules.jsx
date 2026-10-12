@@ -29,13 +29,17 @@ export default function Rules() {
       setLoading(true)
       const response = await fetch('/api/governance/rules/statistics')
       const data = await response.json()
+      const rulesList = data.rules || []
+      const totalRules = rulesList.length
+      const activeRules = rulesList.filter(r => (r.status || '').toUpperCase() === 'ACTIVE').length
+      const criticalRules = rulesList.filter(r => (r.severity || '').toUpperCase() === 'CRITICAL' || (r.severity || '').toUpperCase() === 'HIGH').length
       setStatistics({
-        totalRules: data.totalRules || 0,
-        activeRules: data.activeRules || 0,
-        criticalRules: data.criticalRules || 0,
+        totalRules: data.totalRules || totalRules,
+        activeRules: activeRules || data.activeRules || 0,
+        criticalRules: criticalRules || data.criticalRules || 0,
         violationsToday: data.violationsToday || 0
       })
-      setRules(data.rules || [])
+      setRules(rulesList)
     } catch (error) {
       console.error('Error fetching rules:', error)
     } finally {
@@ -213,8 +217,9 @@ export default function Rules() {
                   <td className="px-6 py-4 text-sm text-gray-700">{rule.ruleType}</td>
                   <td className="px-6 py-4 text-sm">
                     <span className={`inline-block px-3 py-1 rounded text-xs font-semibold ${
-                      rule.severity === 'Critical' ? 'bg-red-100 text-red-700' :
-                      rule.severity === 'High' ? 'bg-orange-100 text-orange-700' :
+                      (rule.severity || '').toUpperCase() === 'CRITICAL' ? 'bg-red-100 text-red-700' :
+                      (rule.severity || '').toUpperCase() === 'HIGH' ? 'bg-orange-100 text-orange-700' :
+                      (rule.severity || '').toUpperCase() === 'MEDIUM' ? 'bg-amber-100 text-amber-700' :
                       'bg-blue-100 text-blue-700'
                     }`}>
                       {rule.severity}
@@ -222,8 +227,8 @@ export default function Rules() {
                   </td>
                   <td className="px-6 py-4 text-sm">
                     <span className={`inline-block px-3 py-1 rounded text-xs font-semibold ${
-                      rule.status === 'Active' ? 'bg-green-100 text-green-700' :
-                      rule.status === 'Inactive' ? 'bg-gray-100 text-gray-700' :
+                      (rule.status || '').toUpperCase() === 'ACTIVE' ? 'bg-green-100 text-green-700' :
+                      (rule.status || '').toUpperCase() === 'INACTIVE' ? 'bg-gray-100 text-gray-700' :
                       'bg-yellow-100 text-yellow-700'
                     }`}>
                       {rule.status}

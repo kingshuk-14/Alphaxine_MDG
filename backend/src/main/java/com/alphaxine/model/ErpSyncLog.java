@@ -11,7 +11,10 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "erp_sync_log")
+@Table(name = "erp_sync_log", indexes = {
+    @Index(name = "idx_erp_status", columnList = "status"),
+    @Index(name = "idx_erp_entity_status_dir", columnList = "entityType, status, syncDirection")
+})
 @Data
 @Builder
 @NoArgsConstructor

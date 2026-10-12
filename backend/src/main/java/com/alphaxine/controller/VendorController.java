@@ -62,8 +62,13 @@ public class VendorController {
     }
 
     @GetMapping("/my-change-requests")
-    public ResponseEntity<List<Vendor>> getMyChangeRequests() {
-        return ResponseEntity.ok(vendorService.getMyChangeRequests());
+    public ResponseEntity<List<Vendor>> getMyChangeRequests(@RequestParam String username) {
+        return ResponseEntity.ok(vendorService.getMyChangeRequests(username));
+    }
+
+    @GetMapping("/change-requests/all")
+    public ResponseEntity<List<Vendor>> getAllChangeRequests() {
+        return ResponseEntity.ok(vendorService.getAllChangeRequests());
     }
 
     @GetMapping("/approved-list")

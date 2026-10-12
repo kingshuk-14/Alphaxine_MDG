@@ -97,10 +97,18 @@ export const vendorAPI = {
   },
 
   // Get change requests
-  getMyChangeRequests: async () => {
-    const response = await fetch(`${BASE_URL}/my-change-requests`);
+  getMyChangeRequests: async (username) => {
+    const response = await fetch(`${BASE_URL}/my-change-requests?username=${encodeURIComponent(username)}`, { cache: 'no-store' });
     if (!response.ok) {
-        throw new Error('Failed to fetch change requests');
+        throw new Error('Failed to fetch my change requests');
+    }
+    return response.json();
+  },
+
+  getAllChangeRequests: async () => {
+    const response = await fetch(`${BASE_URL}/change-requests/all`);
+    if (!response.ok) {
+        throw new Error('Failed to fetch all change requests');
     }
     return response.json();
   },

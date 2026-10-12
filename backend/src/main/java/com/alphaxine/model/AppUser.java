@@ -19,6 +19,9 @@ public class AppUser {
     @Column(nullable = false, unique = true)
     private String username;
 
+    @Column(nullable = true)
+    private String email;
+
     @Column(name = "full_name", nullable = false)
     private String fullName;
     @Column(name = "password_hash", nullable = false, columnDefinition = "VARCHAR(255) DEFAULT 'Admin@123'")

@@ -27,4 +27,7 @@ public class UserPagePermission {
 
     @Column(name = "access_level", nullable = false)
     private String accessLevel; // 'USE', 'READ_ONLY', 'HIDDEN'
+
+    @Column(name = "filters")
+    private String filters; // e.g. "BOM,MATERIAL"
 }

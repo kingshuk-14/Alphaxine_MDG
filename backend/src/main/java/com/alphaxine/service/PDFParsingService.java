@@ -446,6 +446,7 @@ public class PDFParsingService {
                 log.info("OCR processing page {} of {}", page + 1, document.getNumberOfPages());
                 BufferedImage bim = pdfRenderer.renderImageWithDPI(page, 150);
                 String pageText = tesseract.doOCR(bim);
+                bim.flush();
                 sb.append(pageText).append("\n");
             }
             

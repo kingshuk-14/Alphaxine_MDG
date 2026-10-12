@@ -1,34 +1,35 @@
-import React, { useEffect, useContext } from "react";
+import React, { useEffect, useContext, lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Layout from "./components/layout/Layout";
-
-// Pages
-import LandingPage from "./pages/LandingPage";
-import Dashboard from "./pages/Dashboard";
-import Analytics from "./pages/Analytics";
-import CreateBOM from "./pages/bom/CreateBOM";
-import UploadBOM from "./pages/bom/UploadBOM";
-import BOMChangeRequests from "./pages/bom/BOMChangeRequests";
-import BOMList from "./pages/bom/BOMList";
-import TemplateManagement from "./pages/bom/TemplateManagement";
-import CreateMaterial from "./pages/material/CreateMaterial";
-import SyncMaterial from "./pages/material/SyncMaterial";
-import MaterialChangeRequests from "./pages/material/MaterialChangeRequests";
-import MaterialList from "./pages/material/MaterialList";
-import CreateVendor from "./pages/vendor/CreateVendor";
-import SyncVendor from "./pages/vendor/SyncVendor";
-import VendorChangeRequests from "./pages/vendor/VendorChangeRequests";
-import VendorList from "./pages/vendor/VendorList";
-import PendingApprovals from "./pages/workflow/PendingApprovals";
-import CompletedRequests from "./pages/workflow/CompletedRequests";
-import ChangeDocuments from "./pages/workflow/ChangeDocuments";
-import Rules from "./pages/governance/Rules";
-import RuleManagement from "./pages/settings/RuleManagement";
-import ErpMonitor from "./pages/governance/ErpMonitor";
-import Settings from "./pages/Settings";
-import AdminSettings from "./pages/settings/AdminSettings";
-import Login from "./pages/Login";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
+
+// Lazy-loaded Pages for reduced initial memory footprint and fast code-splitting
+const LandingPage = lazy(() => import("./pages/LandingPage"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const CreateBOM = lazy(() => import("./pages/bom/CreateBOM"));
+const UploadBOM = lazy(() => import("./pages/bom/UploadBOM"));
+const BOMChangeRequests = lazy(() => import("./pages/bom/BOMChangeRequests"));
+const AllBOMChangeRequests = lazy(() => import("./pages/bom/AllBOMChangeRequests"));
+const BOMList = lazy(() => import("./pages/bom/BOMList"));
+const TemplateManagement = lazy(() => import("./pages/bom/TemplateManagement"));
+const CreateMaterial = lazy(() => import("./pages/material/CreateMaterial"));
+const SyncMaterial = lazy(() => import("./pages/material/SyncMaterial"));
+const MaterialChangeRequests = lazy(() => import("./pages/material/MaterialChangeRequests"));
+const AllMaterialChangeRequests = lazy(() => import("./pages/material/AllMaterialChangeRequests"));
+const MaterialList = lazy(() => import("./pages/material/MaterialList"));
+const CreateVendor = lazy(() => import("./pages/vendor/CreateVendor"));
+const SyncVendor = lazy(() => import("./pages/vendor/SyncVendor"));
+const VendorChangeRequests = lazy(() => import("./pages/vendor/VendorChangeRequests"));
+const AllVendorChangeRequests = lazy(() => import("./pages/vendor/AllVendorChangeRequests"));
+const VendorList = lazy(() => import("./pages/vendor/VendorList"));
+const PendingApprovals = lazy(() => import("./pages/workflow/PendingApprovals"));
+const CompletedRequests = lazy(() => import("./pages/workflow/CompletedRequests"));
+const ChangeDocuments = lazy(() => import("./pages/workflow/ChangeDocuments"));
+const RuleManagement = lazy(() => import("./pages/settings/RuleManagement"));
+const ErpMonitor = lazy(() => import("./pages/governance/ErpMonitor"));
+const Settings = lazy(() => import("./pages/Settings"));
+const AdminSettings = lazy(() => import("./pages/settings/AdminSettings"));
+const Login = lazy(() => import("./pages/Login"));
 
 // Styles
 import "./styles/globals.css";
@@ -81,19 +82,21 @@ const TitleUpdater = () => {
     const titleMap = {
       "/": "Alphaxine",
       "/dashboard": "Dashboard",
-      "/analytics": "Analytics",
       "/bom/create": "Create BOM",
       "/bom/upload": "Upload BOM",
       "/bom/templates": "BOM Templates",
-      "/bom/change-requests": "BOM Change Requests",
+      "/bom/change-requests": "My BOM Change Requests",
+      "/bom/all-change-requests": "All BOM Change Requests",
       "/bom/list": "BOM List",
       "/material/create": "Create Material",
       "/material/sync": "Sync Material",
-      "/material/change-requests": "Material Change Requests",
+      "/material/change-requests": "My Material Change Requests",
+      "/material/all-change-requests": "All Material Change Requests",
       "/material/list": "Material List",
       "/vendor/create": "Create Vendor",
       "/vendor/sync": "Sync Vendor",
-      "/vendor/change-requests": "Vendor Change Requests",
+      "/vendor/change-requests": "My Vendor Change Requests",
+      "/vendor/all-change-requests": "All Vendor Change Requests",
       "/vendor/list": "Vendor List",
       "/workflow/pending-approvals": "Pending Approvals",
       "/workflow/completed-requests": "Completed Requests",
@@ -116,41 +119,45 @@ export default function App() {
     <AuthProvider>
       <Router>
         <TitleUpdater />
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<Login />} />
-          
-          <Route element={<ProtectedRoute><></></ProtectedRoute>}>
-            <Route path="/dashboard" element={<PermissionRoute pageName="Dashboard"><Dashboard /></PermissionRoute>} />
-            <Route path="/analytics" element={<PermissionRoute pageName="Analytics"><Analytics /></PermissionRoute>} />
+        <Suspense fallback={<div className="flex items-center justify-center min-h-[50vh] text-slate-500 text-sm">Loading...</div>}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<Login />} />
             
-            <Route path="/bom/create" element={<PermissionRoute pageName="BOM Create"><CreateBOM /></PermissionRoute>} />
-            <Route path="/bom/upload" element={<PermissionRoute pageName="BOM Upload"><UploadBOM /></PermissionRoute>} />
-            <Route path="/bom/templates" element={<PermissionRoute pageName="BOM Templates"><TemplateManagement /></PermissionRoute>} />
-            <Route path="/bom/change-requests" element={<PermissionRoute pageName="BOM Requests"><BOMChangeRequests /></PermissionRoute>} />
-            <Route path="/bom/list" element={<PermissionRoute pageName="BOM List"><BOMList /></PermissionRoute>} />
-            
-            <Route path="/material/create" element={<PermissionRoute pageName="Material Create"><CreateMaterial /></PermissionRoute>} />
-            <Route path="/material/sync" element={<PermissionRoute pageName="Material Sync"><SyncMaterial /></PermissionRoute>} />
-            <Route path="/material/change-requests" element={<PermissionRoute pageName="Material Requests"><MaterialChangeRequests /></PermissionRoute>} />
-            <Route path="/material/list" element={<PermissionRoute pageName="Material List"><MaterialList /></PermissionRoute>} />
-            
-            <Route path="/vendor/create" element={<PermissionRoute pageName="Vendor Create"><CreateVendor /></PermissionRoute>} />
-            <Route path="/vendor/sync" element={<PermissionRoute pageName="Vendor Sync"><SyncVendor /></PermissionRoute>} />
-            <Route path="/vendor/change-requests" element={<PermissionRoute pageName="Vendor Requests"><VendorChangeRequests /></PermissionRoute>} />
-            <Route path="/vendor/list" element={<PermissionRoute pageName="Vendor List"><VendorList /></PermissionRoute>} />
-            
-            <Route path="/workflow/pending-approvals" element={<PermissionRoute pageName="Workflow Pending"><PendingApprovals /></PermissionRoute>} />
-            <Route path="/workflow/completed-requests" element={<PermissionRoute pageName="Workflow Completed"><CompletedRequests /></PermissionRoute>} />
-            <Route path="/workflow/change-documents" element={<ChangeDocuments />} />
-            
-            <Route path="/governance/rules" element={<PermissionRoute pageName="Governance Rules"><RuleManagement /></PermissionRoute>} />
-            <Route path="/governance/erp-monitor" element={<PermissionRoute pageName="ERP Monitor"><ErpMonitor /></PermissionRoute>} />
-            
-            <Route path="/settings" element={<PermissionRoute pageName="Settings General"><Settings /></PermissionRoute>} />
-            <Route path="/settings/admin" element={<ProtectedAdminRoute><AdminSettings /></ProtectedAdminRoute>} />
-          </Route>
-        </Routes>
+            <Route element={<ProtectedRoute><></></ProtectedRoute>}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              
+              <Route path="/bom/create" element={<PermissionRoute pageName="BOM Create"><CreateBOM /></PermissionRoute>} />
+              <Route path="/bom/upload" element={<PermissionRoute pageName="BOM Upload"><UploadBOM /></PermissionRoute>} />
+              <Route path="/bom/templates" element={<PermissionRoute pageName="BOM Templates"><TemplateManagement /></PermissionRoute>} />
+              <Route path="/bom/change-requests" element={<PermissionRoute pageName="BOM Requests"><BOMChangeRequests /></PermissionRoute>} />
+              <Route path="/bom/all-change-requests" element={<PermissionRoute pageName="BOM Requests All"><AllBOMChangeRequests /></PermissionRoute>} />
+              <Route path="/bom/list" element={<PermissionRoute pageName="BOM List"><BOMList /></PermissionRoute>} />
+              
+              <Route path="/material/create" element={<PermissionRoute pageName="Material Create"><CreateMaterial /></PermissionRoute>} />
+              <Route path="/material/sync" element={<PermissionRoute pageName="Material Sync"><SyncMaterial /></PermissionRoute>} />
+              <Route path="/material/change-requests" element={<PermissionRoute pageName="Material Requests"><MaterialChangeRequests /></PermissionRoute>} />
+              <Route path="/material/all-change-requests" element={<PermissionRoute pageName="Material Requests All"><AllMaterialChangeRequests /></PermissionRoute>} />
+              <Route path="/material/list" element={<PermissionRoute pageName="Material List"><MaterialList /></PermissionRoute>} />
+              
+              <Route path="/vendor/create" element={<PermissionRoute pageName="Vendor Create"><CreateVendor /></PermissionRoute>} />
+              <Route path="/vendor/sync" element={<PermissionRoute pageName="Vendor Sync"><SyncVendor /></PermissionRoute>} />
+              <Route path="/vendor/change-requests" element={<PermissionRoute pageName="Vendor Requests"><VendorChangeRequests /></PermissionRoute>} />
+              <Route path="/vendor/all-change-requests" element={<PermissionRoute pageName="Vendor Requests All"><AllVendorChangeRequests /></PermissionRoute>} />
+              <Route path="/vendor/list" element={<PermissionRoute pageName="Vendor List"><VendorList /></PermissionRoute>} />
+              
+              <Route path="/workflow/pending-approvals" element={<PermissionRoute pageName="Workflow Pending"><PendingApprovals /></PermissionRoute>} />
+              <Route path="/workflow/completed-requests" element={<PermissionRoute pageName="Workflow Completed"><CompletedRequests /></PermissionRoute>} />
+              <Route path="/workflow/change-documents" element={<ChangeDocuments />} />
+              
+              <Route path="/governance/rules" element={<PermissionRoute pageName="Governance Rules"><RuleManagement /></PermissionRoute>} />
+              <Route path="/governance/erp-monitor" element={<PermissionRoute pageName="ERP Monitor"><ErpMonitor /></PermissionRoute>} />
+              
+              <Route path="/settings" element={<PermissionRoute pageName="Settings General"><Settings /></PermissionRoute>} />
+              <Route path="/settings/admin" element={<ProtectedAdminRoute><AdminSettings /></ProtectedAdminRoute>} />
+            </Route>
+          </Routes>
+        </Suspense>
       </Router>
     </AuthProvider>
   );

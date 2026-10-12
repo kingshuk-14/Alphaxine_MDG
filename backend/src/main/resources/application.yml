@@ -1,26 +1,11 @@
 server:
   port: 8100
 
-# Redmine Configuration for File Storage
-# Setup Guide: See REDMINE_SETUP.md in project root
-#
-# Production Mode (Redmine Storage):
-#   - Run: docker-compose up -d  (starts Redmine + its DB)
-#   - Log in: http://localhost:3000  (admin / admin — change password!)
-#   - Go to: My Account → API access key → Show
-#   - Set REDMINE_API_KEY in .env with your real key
-#
-redmine:
-  url: ${REDMINE_URL:http://localhost:3000}
-  api:
-    key: ${REDMINE_API_KEY:your-redmine-api-key-here}
-  project:
-    id: ${REDMINE_PROJECT_ID:bom-uploads}
-
 # Application Configuration
 app:
   file-storage:
-    mode: ${FILE_STORAGE_MODE:redmine}
+    mode: ${FILE_STORAGE_MODE:local}
+    local-dir: ${STORAGE_LOCAL_DIR:/tmp/mdm-storage}
 
 # CORS — origins are read from env var, comma-separated
 cors:
@@ -93,11 +78,7 @@ autofill:
     material: MATERIAL_DEFAULT_TEMPLATE
     vendor: VENDOR_DEFAULT_TEMPLATE
 
-# ERP Integration Configuration
-erp:
-  integration:
-    base-url: ${ERP_BASE_URL:http://localhost:8085/api}
-    timeout: 5000
-    endpoints:
-      vendors: /vendors
-      materials: /materials
+# MCP SAP Server Configuration
+mcp:
+  server:
+    url: ${MCP_SERVER_URL:http://mcp-sap-server:8103}

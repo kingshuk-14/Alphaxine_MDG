@@ -44,7 +44,7 @@ const FALLBACK_DATA = {
     activeRuleViolations: 96,
     criticalViolations: 38,
     warningViolations: 58,
-    avgDataQualityPct: 96.4,
+    avgDataQualityPct: 88,
     dataQualityTargetPct: 98.0,
     erpSyncSuccessPct: 98.5,
     erpSyncSuccessTargetPct: 99.0,
@@ -65,12 +65,10 @@ const FALLBACK_DATA = {
     { domain: "Routing", count: 9, color: "#10b981" },
     { domain: "Effectivity", count: 14, color: "#ef4444" },
   ],
-  slaPerformanceByPlant: [
-    { plant: "Plant 1000", onTime: 95, breached: 5 },
-    { plant: "Plant 2000", onTime: 90, breached: 10 },
-    { plant: "Plant 3000", onTime: 88, breached: 12 },
-    { plant: "Plant 4000", onTime: 78, breached: 22 },
-    { plant: "Plant 5000", onTime: 85, breached: 15 },
+  requestsByDomain: [
+    { domain: "BOM", count: 1420 },
+    { domain: "Material", count: 850 },
+    { domain: "Vendor", count: 320 },
   ],
   dataQualityTrends: [
     { week: "W1", bom: 95, material: 88, vendor: 78 },
@@ -135,7 +133,7 @@ const DOMAIN_BADGE = {
 const KpiCard = ({ icon: Icon, label, value, sublabel, color, link }) => {
   const content = (
     <div
-      className={`bg-white rounded-3xl shadow p-6 hover:shadow-lg transition-all duration-300 ease-out transform ${link ? 'group-hover:-translate-y-1' : ''} border-l-4 ${color} h-40`}
+      className={`bg-gray-100 rounded-3xl shadow p-6 hover:shadow-lg transition-all duration-300 ease-out transform ${link ? 'group-hover:-translate-y-1' : ''} border-l-4 border-gray-200 h-40`}
     >
       <div className="flex items-center justify-between gap-4 h-full">
         <div className="flex flex-col justify-center min-w-0">
@@ -150,9 +148,9 @@ const KpiCard = ({ icon: Icon, label, value, sublabel, color, link }) => {
           )}
         </div>
         <div
-          className={`${color} bg-opacity-10 p-3 rounded-2xl flex items-center justify-center shrink-0`}
+          className={`bg-gray-200 bg-opacity-10 p-3 rounded-2xl flex items-center justify-center shrink-0`}
         >
-          <Icon size={26} className={color.replace("border-", "text-")} />
+          <Icon size={26} className="text-gray-600" />
         </div>
       </div>
     </div>
@@ -166,8 +164,8 @@ const KpiCard = ({ icon: Icon, label, value, sublabel, color, link }) => {
   );
 };
 
-const ChartCard = ({ title, subtitle, action, sample, children }) => (
-  <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+const ChartCard = ({ title, subtitle, action, sample, children, className = "" }) => (
+  <div className={`bg-white rounded-3xl shadow-sm border border-slate-200 p-6 ${className}`}>
     <div className="flex items-start justify-between mb-4">
       <div>
         <div className="flex items-center gap-2">
@@ -200,12 +198,17 @@ const tooltipStyle = {
 
 
 // ---------------------------------------------------------------------------
-export default function Analytics() {
+export default function Analytics({ initialDomain = "all", initialRange = "30d" }) {
   const [data, setData] = useState(FALLBACK_DATA);
   const [usingFallback, setUsingFallback] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [range, setRange] = useState("30d");
-  const [domain, setDomain] = useState("all");
+  const [range, setRange] = useState(initialRange);
+  const [domain, setDomain] = useState(initialDomain);
+
+  useEffect(() => {
+    setDomain(initialDomain);
+    setRange(initialRange);
+  }, [initialDomain, initialRange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -277,10 +280,7 @@ export default function Analytics() {
 
   if (loading) {
     return (
-      <div className="p-8 bg-slate-50 min-h-screen">
-        <h1 className="text-3xl font-bold mb-6 text-slate-900">
-          Analytics &amp; Reporting
-        </h1>
+      <div className="py-4">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <Activity
@@ -297,20 +297,16 @@ export default function Analytics() {
   const { kpis } = data;
 
   return (
-    <div className="p-8 bg-slate-50 min-h-screen">
-      {/* Header */}
-      <div className="mb-8 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+    <div className="py-2">
+      {/* Header / Filters Module */}
+      <div className="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
         <div>
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">
-            Analytics &amp; Reporting
-          </h1>
-          <p className="text-slate-600 max-w-2xl">
-            Enterprise MDM performance metrics and data quality insights.
-          </p>
+          <h2 className="text-lg font-bold text-slate-800">
+            Analytics Module
+          </h2>
           {usingFallback && (
-            <p className="text-xs text-amber-600 mt-2">
-              Showing sample data — connect the analytics endpoint to see live
-              metrics.
+            <p className="text-xs font-medium bg-amber-50 text-amber-600 px-2 py-1 rounded inline-block mt-1">
+              Sample Data Active
             </p>
           )}
         </div>
@@ -380,7 +376,7 @@ export default function Analytics() {
         <KpiCard
           icon={Gauge}
           label="Avg Data Quality"
-          value={`${kpis.avgDataQualityPct}%`}
+          value={`${kpis.dataQualityScorePct || kpis.avgDataQualityPct}%`}
           sublabel={
             sampleFields.includes("kpis.avgDataQualityPct")
               ? `Target: ${kpis.dataQualityTargetPct.toFixed(1)}% · sample`
@@ -525,57 +521,38 @@ export default function Analytics() {
       {/* Row 2: Approval SLA by Plant + Data Quality Trends */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
         <ChartCard
-          title="Approval SLA Performance by Plant"
-          subtitle="% of approvals completed within SLA"
-          sample={sampleFields.includes("slaPerformanceByPlant")}
+          title="Total Requests by Domain"
+          subtitle="Volume of requests per master data domain"
+          sample={sampleFields.includes("requestsByDomain")}
         >
           <ResponsiveContainer width="100%" height={300}>
             <BarChart
-              data={data.slaPerformanceByPlant}
-              layout="vertical"
+              data={data.requestsByDomain}
               margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
-              barSize={18}
+              barSize={40}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
-                horizontal={false}
+                vertical={false}
                 stroke="#e2e8f0"
               />
               <XAxis
-                type="number"
-                domain={[0, 100]}
-                tickFormatter={(v) => `${v}%`}
+                dataKey="domain"
                 tick={{ fontSize: 12, fill: "#64748b" }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
-                type="category"
-                dataKey="plant"
                 tick={{ fontSize: 12, fill: "#64748b" }}
                 axisLine={false}
                 tickLine={false}
-                width={80}
               />
-              <Tooltip
-                {...tooltipStyle}
-                formatter={(value, name) => [`${value}%`, name]}
-              />
-              <Legend wrapperStyle={{ fontSize: "0.8rem" }} />
+              <Tooltip {...tooltipStyle} />
               <Bar
-                dataKey="onTime"
-                name="On Time"
-                stackId="sla"
-                fill="#10b981"
-                radius={[0, 0, 0, 0]}
-                animationDuration={900}
-              />
-              <Bar
-                dataKey="breached"
-                name="SLA Breached"
-                stackId="sla"
-                fill="#fca5a5"
-                radius={[0, 6, 6, 0]}
+                dataKey="count"
+                name="Total Requests"
+                fill="#6366f1"
+                radius={[6, 6, 0, 0]}
                 animationDuration={900}
               />
             </BarChart>
@@ -649,62 +626,67 @@ export default function Analytics() {
       </div>
 
       {/* Row 3: CR Throughput + Top Modified Records */}
-      <div className="grid grid-cols-1 xl:grid-cols-[3fr_2fr] gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-[3fr_2fr] gap-6 items-stretch">
+        {/* Left: Throughput — chart sits at the bottom of the card */}
         <ChartCard
           title="Change Request Throughput"
           subtitle="CRs submitted, approved, and rejected per week"
+          className="flex flex-col"
         >
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart
-              data={data.crThroughput}
-              margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-              barGap={4}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                vertical={false}
-                stroke="#e2e8f0"
-              />
-              <XAxis
-                dataKey="period"
-                tick={{ fontSize: 12, fill: "#64748b" }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 12, fill: "#64748b" }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip {...tooltipStyle} />
-              <Legend wrapperStyle={{ fontSize: "0.8rem" }} />
-              <Bar
-                dataKey="submitted"
-                name="Submitted"
-                fill="#94a3b8"
-                radius={[6, 6, 0, 0]}
-                animationDuration={900}
-              />
-              <Bar
-                dataKey="approved"
-                name="Approved"
-                fill="#10b981"
-                radius={[6, 6, 0, 0]}
-                animationDuration={900}
-              />
-              <Bar
-                dataKey="rejected"
-                name="Rejected"
-                fill="#ef4444"
-                radius={[6, 6, 0, 0]}
-                animationDuration={900}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="flex-1 flex items-end">
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart
+                data={data.crThroughput}
+                margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+                barGap={4}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="#e2e8f0"
+                />
+                <XAxis
+                  dataKey="period"
+                  tick={{ fontSize: 12, fill: "#64748b" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 12, fill: "#64748b" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip {...tooltipStyle} />
+                <Legend wrapperStyle={{ fontSize: "0.8rem" }} />
+                <Bar
+                  dataKey="submitted"
+                  name="Submitted"
+                  fill="#94a3b8"
+                  radius={[6, 6, 0, 0]}
+                  animationDuration={900}
+                />
+                <Bar
+                  dataKey="approved"
+                  name="Approved"
+                  fill="#10b981"
+                  radius={[6, 6, 0, 0]}
+                  animationDuration={900}
+                />
+                <Bar
+                  dataKey="rejected"
+                  name="Rejected"
+                  fill="#ef4444"
+                  radius={[6, 6, 0, 0]}
+                  animationDuration={900}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </ChartCard>
 
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200">
+        {/* Right: Top Modified Records — fixed height with internal scroll */}
+        <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden flex flex-col" style={{ maxHeight: '380px' }}>
+          <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 shrink-0">
             <div className="flex items-center gap-2">
               <ClipboardList size={18} className="text-slate-500" />
               <h3 className="text-base font-semibold text-slate-900">
@@ -713,7 +695,7 @@ export default function Analytics() {
             </div>
           </div>
           {data.topModifiedRecords?.length ? (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 overflow-y-auto flex-1">
               {data.topModifiedRecords.map((record, idx) => (
                 <div
                   key={idx}
@@ -741,7 +723,7 @@ export default function Analytics() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-12">
+            <div className="text-center py-12 flex-1">
               <AlertCircle size={40} className="mx-auto mb-3 text-slate-300" />
               <p className="text-slate-500 text-sm">
                 No change activity recorded yet.
@@ -750,7 +732,7 @@ export default function Analytics() {
           )}
           <Link
             to="/bom/change-requests"
-            className="flex items-center justify-center gap-2 px-6 py-3 text-sky-600 font-semibold text-sm hover:bg-slate-50 border-t border-slate-100"
+            className="flex items-center justify-center gap-2 px-6 py-3 text-sky-600 font-semibold text-sm hover:bg-slate-50 border-t border-slate-100 shrink-0"
           >
             View All Change Requests
             <ArrowRight size={14} />

@@ -27,6 +27,11 @@ public class AuthController {
         
         if (userOpt.isPresent()) {
             AppUser user = userOpt.get();
+            
+            if ("DELETED".equals(user.getRole())) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Account has been disabled");
+            }
+
             // Simple string matching since we aren't hashing for this mock implementation yet
             if (user.getPasswordHash().equals(request.getPassword())) {
                 UserDto userDto = new UserDto(user.getId(), user.getUsername(), user.getFullName());

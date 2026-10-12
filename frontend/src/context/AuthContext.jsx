@@ -15,6 +15,7 @@ export const AuthProvider = ({ children }) => {
       const permsMap = {};
       response.data.forEach(p => {
         permsMap[p.pageName] = p.accessLevel;
+        permsMap[`${p.pageName}_FILTERS`] = p.filters || '';
       });
       setPermissions(permsMap);
     } catch (err) {

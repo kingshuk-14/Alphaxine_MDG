@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface VendorRepository extends JpaRepository<Vendor, Long> {
     Optional<Vendor> findByVendorNumber(String vendorNumber);
     List<Vendor> findByStatus(String status);
+    List<Vendor> findBySubmittedBy(String submittedBy);
 }

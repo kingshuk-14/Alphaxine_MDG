@@ -65,14 +65,14 @@ services:
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
 
-      REDMINE_URL: http://redmine:3000
-      REDMINE_API_KEY: ${REDMINE_API_KEY}
-      REDMINE_PROJECT_ID: ${REDMINE_PROJECT_ID}
+      MCP_SERVER_URL: ${MCP_SERVER_URL:-http://mcp-sap-server:8103}
+      SMTP_USERNAME: ${SMTP_USERNAME:-kingshukghosh2005@gmail.com}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
 
     depends_on:
       mysql:
         condition: service_healthy
-      redmine:
+      mcp-sap-server:
         condition: service_started
 
     networks:
@@ -113,77 +113,33 @@ services:
 
 
   # ─────────────────────────────────────────────────────────────
-  # REDMINE
+  # SAP MCP SERVER
   # ─────────────────────────────────────────────────────────────
-  redmine:
-    image: redmine:5.0-alpine
-    container_name: alphaxine-redmine-prod
+  mcp-sap-server:
+    image: node:18-alpine
+    container_name: alphaxine-mcp-sap-server-prod
+
+    working_dir: /app
+
+    volumes:
+      - ./mcp-sap-server:/app
 
     ports:
-      - "8103:3000"
+      - "${MCP_PORT:-8103}:${MCP_PORT:-8103}"
 
     environment:
-      REDMINE_DB_MYSQL: redmine-db
-      REDMINE_DB_USERNAME: ${REDMINE_DB_USERNAME}
-      REDMINE_DB_PASSWORD: ${REDMINE_DB_PASSWORD}
-      REDMINE_DB_DATABASE: redmine
+      PORT: ${MCP_PORT:-8103}
 
-    depends_on:
-      redmine-db:
-        condition: service_healthy
-
-    volumes:
-      - redmine_files:/usr/src/redmine/files
-      - redmine_plugins:/usr/src/redmine/plugins
+    command: >
+      sh -c "
+        npm install &&
+        npm start
+      "
 
     networks:
       - mdm-network
 
     restart: unless-stopped
-
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "wget -q --spider http://localhost:3000 || exit 1"
-        ]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
-
-
-  # ─────────────────────────────────────────────────────────────
-  # REDMINE DATABASE
-  # ─────────────────────────────────────────────────────────────
-  redmine-db:
-    image: mysql:8.0
-    container_name: alphaxine-redmine-db-prod
-
-    environment:
-      MYSQL_DATABASE: redmine
-      MYSQL_USER: ${REDMINE_DB_USERNAME}
-      MYSQL_PASSWORD: ${REDMINE_DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${REDMINE_DB_PASSWORD}
-
-    volumes:
-      - redmine_mysql_data:/var/lib/mysql
-
-    networks:
-      - mdm-network
-
-    restart: unless-stopped
-
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
 
 
 # ─────────────────────────────────────────────────────────────
@@ -203,13 +159,4 @@ volumes:
     driver: local
 
   m2_cache:
-    driver: local
-
-  redmine_files:
-    driver: local
-
-  redmine_plugins:
-    driver: local
-
-  redmine_mysql_data:
     driver: local

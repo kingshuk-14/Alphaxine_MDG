@@ -50,6 +50,12 @@ public class BomServiceImpl implements BomService {
     @Autowired
     private BomTemplateRepository bomTemplateRepository;
 
+    @Autowired
+    private com.alphaxine.service.AuditTrailService auditTrailService;
+
+    @Autowired
+    private com.alphaxine.service.DroolsRuleEngineService droolsRuleEngineService;
+
     @Override
     public BOMChangeRequestDTO createBom(BOMChangeRequestDTO bomDTO) {
         BOMChangeRequest bomChangeRequest = new BOMChangeRequest();
@@ -117,6 +123,11 @@ public class BomServiceImpl implements BomService {
             bomChangeRequest.setMaterial(material);
         }
         
+        // Execute Drools rules for BOM Change Request
+        if (droolsRuleEngineService != null) {
+            droolsRuleEngineService.fireRulesForEntity(bomChangeRequest);
+        }
+        
         // Save BOM Change Request first
         BOMChangeRequest saved = bomChangeRequestRepository.save(bomChangeRequest);
         
@@ -135,6 +146,9 @@ public class BomServiceImpl implements BomService {
             bomComponentRepository.saveAll(components);
             saved.setComponents(components);
         }
+        
+        // Log Audit Trail
+        auditTrailService.logStatusChange(saved.getRequestId(), "BOM", "Draft", "SUBMITTED", null);
         
         return convertToDTO(saved);
     }
@@ -166,6 +180,11 @@ public class BomServiceImpl implements BomService {
                 .orElseThrow(() -> new RuntimeException("BOM not found with id: " + id));
         bom.setStatus(status);
         BOMChangeRequest updated = bomChangeRequestRepository.save(bom);
+        
+        // Log Audit Trail
+        String stage = "APPROVED".equals(status) ? "ERP Sync" : "Governance";
+        auditTrailService.logStatusChange(updated.getRequestId(), "BOM", stage, status, null);
+        
         return convertToDTO(updated);
     }
 
@@ -213,6 +232,10 @@ public class BomServiceImpl implements BomService {
             }
         }
         
+        // Log Audit Trail
+        String stage = "APPROVED".equals(status) ? "ERP Sync" : "Governance";
+        auditTrailService.logStatusChange(updated.getRequestId(), "BOM", stage, status, null);
+        
         return convertToDTO(updated);
     }
 
@@ -229,8 +252,14 @@ public class BomServiceImpl implements BomService {
     }
 
     @Override
-    public Map<String, Object> getMyChangeRequests() {
-        return new HashMap<>();
+    public Map<String, Object> getMyChangeRequests(String username) {
+        List<BOMChangeRequestDTO> boms = bomChangeRequestRepository.findBySubmittedBy(username).stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("data", boms);
+        return response;
     }
 
     @Override

@@ -15,7 +15,12 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "vendors")
+@Table(name = "vendors", indexes = {
+    @Index(name = "idx_vendor_status", columnList = "status"),
+    @Index(name = "idx_vendor_submitted_by", columnList = "submitted_by"),
+    @Index(name = "idx_vendor_created_at", columnList = "created_at"),
+    @Index(name = "idx_vendor_updated_at", columnList = "updated_at")
+})
 public class Vendor {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -103,6 +108,12 @@ public class Vendor {
     @Column(name = "is_active")
     @Builder.Default
     private Boolean isActive = true;
+
+    @Column(name = "sap_vendor_id", length = 50)
+    private String sapVendorId;
+
+    @Column(name = "last_sap_sync")
+    private LocalDateTime lastSapSync;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

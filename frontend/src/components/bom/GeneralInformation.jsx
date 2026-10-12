@@ -49,7 +49,7 @@ export default function GeneralInformation({ formData, onInputChange }) {
         
         <div className="grid grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Description<span className="text-red-500 ml-1">*</span></label>
           <textarea
             value={formData.description || ''}
             onChange={(e) => onInputChange('description', e.target.value)}
@@ -60,7 +60,7 @@ export default function GeneralInformation({ formData, onInputChange }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Type<span className="text-red-500 ml-1">*</span></label>
           <select
             value={formData.type || ''}
             onChange={(e) => onInputChange('type', e.target.value)}
@@ -84,7 +84,7 @@ export default function GeneralInformation({ formData, onInputChange }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Priority<span className="text-red-500 ml-1">*</span></label>
           <select
             value={formData.priority || ''}
             onChange={(e) => onInputChange('priority', e.target.value)}

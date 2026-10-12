@@ -8,6 +8,7 @@ public interface MaterialService {
     MaterialChangeRequestDTO getMaterialChangeRequestById(Long id);
     MaterialChangeRequestDTO getMaterialChangeRequestByRequestId(String requestId);
     List<MaterialChangeRequestDTO> getAllMaterialChangeRequests();
+    List<MaterialChangeRequestDTO> getMyMaterialChangeRequests(String username);
     MaterialChangeRequestDTO updateRequestStatus(String requestId, String status);
     List<MaterialTypeDTO> getMaterialTypes();
     List<MaterialGroupDTO> getMaterialGroups();

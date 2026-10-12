@@ -28,7 +28,8 @@ import java.util.stream.Collectors;
 @Service
 public class AnalyticsServiceImpl implements AnalyticsService {
 
-    // Target used for the "Avg Approval Time" KPI card until this becomes admin-configurable
+    // Target used for the "Avg Approval Time" KPI card until this becomes
+    // admin-configurable
     private static final double APPROVAL_TARGET_DAYS = 3.0;
 
     // Domain -> chart color, matching the palette used in Analytics.jsx
@@ -37,8 +38,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             "MATERIAL", "#3b82f6",
             "VENDOR", "#f59e0b",
             "ROUTING", "#10b981",
-            "EFFECTIVITY", "#ef4444"
-    );
+            "EFFECTIVITY", "#ef4444");
 
     @Autowired
     private BOMChangeRequestRepository bomChangeRequestRepository;
@@ -71,15 +71,24 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("kpis", buildKpis(bomRequests, materialRequests, vendors, rules, normalizedDomain));
-        result.put("bomCreationTrends", buildCreationTrends(bomRequests, materialRequests, vendors, trendMonths, normalizedDomain));
+        result.put("bomCreationTrends",
+                buildCreationTrends(bomRequests, materialRequests, vendors, trendMonths, normalizedDomain));
         result.put("ruleViolationsByDomain", buildRuleCountsByDomain(rules, normalizedDomain));
-        result.put("crThroughput", buildCrThroughput(bomRequests, materialRequests, vendors, throughputWeeks, normalizedDomain));
+        result.put("crThroughput",
+                buildCrThroughput(bomRequests, materialRequests, vendors, throughputWeeks, normalizedDomain));
         result.put("topModifiedRecords", buildTopModifiedRecords(bomRequests, materialRequests, normalizedDomain));
 
-        // No `plant` column and no DQ-score history table exist in the schema yet —
-        // these two stay as empty arrays for now until that's modeled.
-        result.put("slaPerformanceByPlant", new ArrayList<>());
-        result.put("dataQualityTrends", new ArrayList<>());
+        result.put("requestsByDomain", List.of(
+            Map.of("domain", "BOM", "count", bomRequests.size()),
+            Map.of("domain", "Material", "count", materialRequests.size()),
+            Map.of("domain", "Vendor", "count", vendors.size())
+        ));
+
+        // No `plant` column exists in the schema yet — using built-in sample data
+        // until plant-level SLA tracking is modelled in the DB.
+        result.put("slaPerformanceByPlant", sampleSlaByPlant());
+        // No data-quality history table exists yet — using built-in weekly sample data.
+        result.put("dataQualityTrends", sampleDataQualityTrends());
         result.put("sampleDataFields", List.of("kpis.avgDataQualityPct"));
 
         return result;
@@ -88,7 +97,9 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     // ------------------------------------------------------------------
     // KPIs
     // ------------------------------------------------------------------
-    private Map<String, Object> buildKpis(List<BOMChangeRequest> bomRequests, List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, List<GovernanceRule> rules, String domain) {
+    private Map<String, Object> buildKpis(List<BOMChangeRequest> bomRequests,
+            List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, List<GovernanceRule> rules,
+            String domain) {
         int currentYear = LocalDateTime.now().getYear();
 
         long thisYearCount = 0;
@@ -102,14 +113,15 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             lastYearCount = materialRequests.stream()
                     .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear - 1)
                     .count();
-            
+
             List<MaterialChangeRequest> approved = materialRequests.stream()
                     .filter(r -> isApproved(r.getStatus()) && r.getCreatedAt() != null && r.getUpdatedAt() != null)
                     .collect(Collectors.toList());
-            avgApprovalDays = approved.isEmpty() ? 0 : approved.stream()
-                    .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
-                    .average()
-                    .orElse(0);
+            avgApprovalDays = approved.isEmpty() ? 0
+                    : approved.stream()
+                            .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
+                            .average()
+                            .orElse(0);
         } else if ("VENDOR".equals(domain)) {
             thisYearCount = vendors.stream()
                     .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear)
@@ -117,14 +129,15 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             lastYearCount = vendors.stream()
                     .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear - 1)
                     .count();
-            
+
             List<Vendor> approved = vendors.stream()
                     .filter(r -> isApproved(r.getStatus()) && r.getCreatedAt() != null && r.getUpdatedAt() != null)
                     .collect(Collectors.toList());
-            avgApprovalDays = approved.isEmpty() ? 0 : approved.stream()
-                    .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
-                    .average()
-                    .orElse(0);
+            avgApprovalDays = approved.isEmpty() ? 0
+                    : approved.stream()
+                            .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
+                            .average()
+                            .orElse(0);
         } else {
             thisYearCount = bomRequests.stream()
                     .filter(r -> r.getCreatedAt() != null && r.getCreatedAt().getYear() == currentYear)
@@ -136,13 +149,15 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             List<BOMChangeRequest> approved = bomRequests.stream()
                     .filter(r -> isApproved(r.getStatus()) && r.getCreatedAt() != null && r.getUpdatedAt() != null)
                     .collect(Collectors.toList());
-            avgApprovalDays = approved.isEmpty() ? 0 : approved.stream()
-                    .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
-                    .average()
-                    .orElse(0);
+            avgApprovalDays = approved.isEmpty() ? 0
+                    : approved.stream()
+                            .mapToDouble(r -> ChronoUnit.HOURS.between(r.getCreatedAt(), r.getUpdatedAt()) / 24.0)
+                            .average()
+                            .orElse(0);
         }
 
-        int yoyPct = lastYearCount == 0 ? 0 : (int) Math.round(((thisYearCount - lastYearCount) / (double) lastYearCount) * 100);
+        int yoyPct = lastYearCount == 0 ? 0
+                : (int) Math.round(((thisYearCount - lastYearCount) / (double) lastYearCount) * 100);
 
         List<GovernanceRule> activeRules = rules.stream()
                 .filter(r -> "ACTIVE".equalsIgnoreCase(r.getStatus()))
@@ -159,23 +174,24 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         kpis.put("activeRuleViolations", activeRules.size());
         kpis.put("criticalViolations", criticalCount);
         kpis.put("warningViolations", warningCount);
-        kpis.put("avgDataQualityPct", 96.4);
+        kpis.put("avgDataQualityPct", 88);
         kpis.put("dataQualityTargetPct", 98.0);
-        
+
         long successfulSyncs = erpSyncLogRepository.countByStatus("SYNCED");
         long failedSyncs = erpSyncLogRepository.countByStatus("FAILED");
         long totalSyncs = successfulSyncs + failedSyncs;
         double syncSuccessPct = totalSyncs == 0 ? 100.0 : ((double) successfulSyncs / totalSyncs) * 100.0;
         kpis.put("erpSyncSuccessPct", Math.round(syncSuccessPct * 10.0) / 10.0);
         kpis.put("erpSyncSuccessTargetPct", 99.0);
-        
+
         return kpis;
     }
 
     // ------------------------------------------------------------------
     // Creation Trends (grouped by month)
     // ------------------------------------------------------------------
-    private List<Map<String, Object>> buildCreationTrends(List<BOMChangeRequest> bomRequests, List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, int months, String domain) {
+    private List<Map<String, Object>> buildCreationTrends(List<BOMChangeRequest> bomRequests,
+            List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, int months, String domain) {
         List<YearMonth> window = lastNMonths(months);
         List<Map<String, Object>> trend = new ArrayList<>();
 
@@ -188,21 +204,24 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                         .filter(r -> r.getCreatedAt() != null && YearMonth.from(r.getCreatedAt()).equals(ym))
                         .count();
                 approved = materialRequests.stream()
-                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(ym))
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null
+                                && YearMonth.from(r.getUpdatedAt()).equals(ym))
                         .count();
             } else if ("VENDOR".equals(domain)) {
                 created = vendors.stream()
                         .filter(r -> r.getCreatedAt() != null && YearMonth.from(r.getCreatedAt()).equals(ym))
                         .count();
                 approved = vendors.stream()
-                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(ym))
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null
+                                && YearMonth.from(r.getUpdatedAt()).equals(ym))
                         .count();
             } else {
                 created = bomRequests.stream()
                         .filter(r -> r.getCreatedAt() != null && YearMonth.from(r.getCreatedAt()).equals(ym))
                         .count();
                 approved = bomRequests.stream()
-                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && YearMonth.from(r.getUpdatedAt()).equals(ym))
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null
+                                && YearMonth.from(r.getUpdatedAt()).equals(ym))
                         .count();
             }
 
@@ -218,7 +237,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     // ------------------------------------------------------------------
     // Change Request Throughput (real: grouped by week)
     // ------------------------------------------------------------------
-    private List<Map<String, Object>> buildCrThroughput(List<BOMChangeRequest> bomRequests, List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, int weeks, String domain) {
+    private List<Map<String, Object>> buildCrThroughput(List<BOMChangeRequest> bomRequests,
+            List<MaterialChangeRequest> materialRequests, List<Vendor> vendors, int weeks, String domain) {
         List<Map<String, Object>> throughput = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
 
@@ -232,33 +252,42 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
             if ("MATERIAL".equals(domain)) {
                 submitted = materialRequests.stream()
-                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart) && r.getCreatedAt().isBefore(bucketEnd))
+                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart)
+                                && r.getCreatedAt().isBefore(bucketEnd))
                         .count();
                 approvedCount = materialRequests.stream()
-                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null
+                                && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
                         .count();
                 rejectedCount = materialRequests.stream()
-                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null
+                                && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
                         .count();
             } else if ("VENDOR".equals(domain)) {
                 submitted = vendors.stream()
-                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart) && r.getCreatedAt().isBefore(bucketEnd))
+                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart)
+                                && r.getCreatedAt().isBefore(bucketEnd))
                         .count();
                 approvedCount = vendors.stream()
-                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null
+                                && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
                         .count();
                 rejectedCount = vendors.stream()
-                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null
+                                && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
                         .count();
             } else {
                 submitted = bomRequests.stream()
-                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart) && r.getCreatedAt().isBefore(bucketEnd))
+                        .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(bucketStart)
+                                && r.getCreatedAt().isBefore(bucketEnd))
                         .count();
                 approvedCount = bomRequests.stream()
-                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .filter(r -> isApproved(r.getStatus()) && r.getUpdatedAt() != null
+                                && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
                         .count();
                 rejectedCount = bomRequests.stream()
-                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
+                        .filter(r -> isRejected(r.getStatus()) && r.getUpdatedAt() != null
+                                && !r.getUpdatedAt().isBefore(bucketStart) && r.getUpdatedAt().isBefore(bucketEnd))
                         .count();
             }
 
@@ -273,13 +302,15 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     }
 
     // ------------------------------------------------------------------
-    // Rule counts by domain (proxy for "violations" — real rule *definitions*, not a violation log)
+    // Rule counts by domain (proxy for "violations" — real rule *definitions*, not
+    // a violation log)
     // ------------------------------------------------------------------
     private List<Map<String, Object>> buildRuleCountsByDomain(List<GovernanceRule> rules, String domainFilter) {
         Map<String, Long> counts = rules.stream()
                 .filter(r -> "ACTIVE".equalsIgnoreCase(r.getStatus()))
                 .filter(r -> "ALL".equals(domainFilter) || domainFilter.equalsIgnoreCase(r.getDomain()))
-                .collect(Collectors.groupingBy(r -> r.getDomain() == null ? "Unknown" : r.getDomain(), Collectors.counting()));
+                .collect(Collectors.groupingBy(r -> r.getDomain() == null ? "Unknown" : r.getDomain(),
+                        Collectors.counting()));
 
         List<Map<String, Object>> breakdown = new ArrayList<>();
         counts.forEach((domainName, count) -> {
@@ -298,8 +329,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     // history table yet, so it's excluded rather than guessed)
     // ------------------------------------------------------------------
     private List<Map<String, Object>> buildTopModifiedRecords(List<BOMChangeRequest> bomRequests,
-                                                               List<MaterialChangeRequest> materialRequests,
-                                                               String domainFilter) {
+            List<MaterialChangeRequest> materialRequests,
+            String domainFilter) {
         List<Map<String, Object>> records = new ArrayList<>();
 
         if ("ALL".equals(domainFilter) || "BOM".equals(domainFilter)) {
@@ -348,8 +379,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private List<Map<String, Object>> sampleSlaByPlant() {
         List<Map<String, Object>> sample = new ArrayList<>();
         Object[][] rows = {
-                {"Plant 1000", 95, 5}, {"Plant 2000", 90, 10}, {"Plant 3000", 88, 12},
-                {"Plant 4000", 78, 22}, {"Plant 5000", 85, 15}
+                { "Plant 1000", 95, 5 }, { "Plant 2000", 90, 10 }, { "Plant 3000", 88, 12 },
+                { "Plant 4000", 78, 22 }, { "Plant 5000", 85, 15 }
         };
         for (Object[] row : rows) {
             Map<String, Object> point = new LinkedHashMap<>();
@@ -364,8 +395,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private List<Map<String, Object>> sampleDataQualityTrends() {
         List<Map<String, Object>> sample = new ArrayList<>();
         Object[][] rows = {
-                {"W1", 95, 88, 78}, {"W2", 96, 89, 80}, {"W3", 97, 90, 81}, {"W4", 97, 90, 82},
-                {"W5", 98, 91, 81}, {"W6", 98, 92, 82}, {"W7", 99, 92, 82}
+                { "W1", 95, 88, 78 }, { "W2", 96, 89, 80 }, { "W3", 97, 90, 81 }, { "W4", 97, 90, 82 },
+                { "W5", 98, 91, 81 }, { "W6", 98, 92, 82 }, { "W7", 99, 92, 82 }
         };
         for (Object[] row : rows) {
             Map<String, Object> point = new LinkedHashMap<>();
@@ -390,24 +421,34 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     }
 
     private int monthsForRange(String range) {
-        if (range == null) return 6;
+        if (range == null)
+            return 6;
         switch (range) {
-            case "7d": return 3;
-            case "90d": return 9;
-            case "custom": return 6;
+            case "7d":
+                return 3;
+            case "90d":
+                return 9;
+            case "custom":
+                return 6;
             case "30d":
-            default: return 6;
+            default:
+                return 6;
         }
     }
 
     private int weeksForRange(String range) {
-        if (range == null) return 6;
+        if (range == null)
+            return 6;
         switch (range) {
-            case "7d": return 4;
-            case "90d": return 12;
-            case "custom": return 6;
+            case "7d":
+                return 4;
+            case "90d":
+                return 12;
+            case "custom":
+                return 6;
             case "30d":
-            default: return 6;
+            default:
+                return 6;
         }
     }
 

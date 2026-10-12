@@ -12,4 +12,5 @@ import lombok.NoArgsConstructor;
 public class PagePermissionDto {
     private String pageName;
     private String accessLevel;
+    private String filters;
 }

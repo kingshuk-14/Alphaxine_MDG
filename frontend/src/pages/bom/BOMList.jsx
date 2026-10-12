@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { bomAPI } from '../../utils/bomAPI'
 import { bomUploadAPI } from '../../utils/bomUploadAPI'
-import { Eye, Package, X, Search, Filter, FileText, Download } from 'lucide-react'
+import { Eye, Package, X, Search, Filter, FileText } from 'lucide-react'
 
 // Modal Component for checking details on the list
 const BOMDetailModal = ({ isOpen, onClose, bom }) => {
@@ -172,7 +172,7 @@ export default function BOMList() {
   }
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="p-8">
       <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Master BOM List</h1>
@@ -190,26 +190,23 @@ export default function BOMList() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="p-2 border border-gray-200 rounded-xl bg-white text-gray-500 hover:bg-gray-50 shadow-sm">
-            <Filter size={18} />
-          </button>
         </div>
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 border-b border-gray-100">
-              <tr className="text-gray-400 text-xs font-bold uppercase tracking-wider">
-                <th className="px-6 py-4">BOM ID</th>
-                <th className="px-6 py-4">Part Name</th>
-                <th className="px-6 py-4">Description</th>
-                <th className="px-6 py-4">Components</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Actions</th>
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">BOM ID</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Part Name</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Description</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Components</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="bg-white divide-y divide-gray-100 text-sm">
               {loading ? (
                 <tr>
                   <td colSpan="6" className="px-6 py-12 text-center text-gray-400">
@@ -225,7 +222,7 @@ export default function BOMList() {
                 </tr>
               ) : (
                 filteredBoms.map((bom) => (
-                  <tr key={bom.id} className="hover:bg-gray-50 transition-colors group">
+                  <tr key={bom.id} className="hover:bg-gray-50/50 transition group">
                     <td className="px-6 py-5">
                       <span className="text-sm font-bold text-red-600 bg-red-50 px-3 py-1 rounded-md">
                         {bom.requestId}
@@ -249,14 +246,15 @@ export default function BOMList() {
                       </span>
                     </td>
                     <td className="px-6 py-5">
-                      <button
-                        onClick={() => openViewModal(bom)}
-                        className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-100 flex items-center gap-1.5"
-                        title="View Full Specs"
-                      >
-                        <Eye size={16} />
-                        <span className="text-xs font-bold text-blue-600">VIEW</span>
-                      </button>
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => openViewModal(bom)}
+                          className="p-2 border-[1.5px] border-[#d97706] text-[#d97706] rounded-md hover:bg-[#d97706]/10 transition"
+                          title="View Details"
+                        >
+                          <Eye size={18} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -294,7 +292,7 @@ export default function BOMList() {
                       <th className="px-6 py-4">Files</th>
                       <th className="px-6 py-4">Requested By</th>
                       <th className="px-6 py-4">Approved Date</th>
-                      <th className="px-6 py-4">Actions</th>
+                      <th className="px-6 py-4">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -323,20 +321,9 @@ export default function BOMList() {
                           </div>
                         </td>
                         <td className="px-6 py-5">
-                          <div className="flex gap-2">
-                            {upload.files && upload.files.length > 0 && (
-                              <a
-                                href={upload.files[0].redmineUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-transparent hover:border-blue-100 flex items-center gap-1.5"
-                                title="Download Files"
-                              >
-                                <Download size={16} />
-                                <span className="text-xs font-bold text-blue-600">VIEW</span>
-                              </a>
-                            )}
-                          </div>
+                          <span className="text-xs font-semibold text-green-700 bg-green-100 px-2.5 py-1 rounded-full">
+                            Stored
+                          </span>
                         </td>
                       </tr>
                     ))}

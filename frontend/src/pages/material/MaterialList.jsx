@@ -41,10 +41,6 @@ export default function MaterialList() {
           <p className="text-gray-500 mt-1">View and manage all approved materials in the system</p>
         </div>
         <div className="flex gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition font-medium">
-            <Download size={18} />
-            Export
-          </button>
           <button 
             onClick={() => navigate('/material/create')}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium shadow-sm"
@@ -68,10 +64,6 @@ export default function MaterialList() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-gray-200 rounded-lg transition font-medium">
-            <Filter size={18} />
-            Filters
-          </button>
         </div>
 
         {loading ? (

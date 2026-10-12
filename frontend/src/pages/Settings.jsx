@@ -1,8 +1,17 @@
 import React, { useContext, useState } from 'react'
-import { User, Shield, Check, Lock, Edit2 } from 'lucide-react'
+import { User, Shield, Check, Lock, Edit2, Layout, Database, Component, Activity, ShieldCheck } from 'lucide-react'
 import { AuthContext } from '../context/AuthContext'
 import axios from 'axios'
 
+const getIconForModule = (moduleName) => {
+  const name = (moduleName || '').toUpperCase();
+  if (name.includes('VENDOR')) return <User className="text-indigo-500" size={24} />;
+  if (name.includes('MATERIAL')) return <Component className="text-emerald-500" size={24} />;
+  if (name.includes('BOM')) return <Database className="text-blue-500" size={24} />;
+  if (name.includes('WORKFLOW')) return <Activity className="text-orange-500" size={24} />;
+  if (name.includes('SETTING') || name.includes('ADMIN')) return <ShieldCheck className="text-rose-500" size={24} />;
+  return <Layout className="text-stone-500" size={24} />;
+}
 export default function Settings() {
   const { user, permissions } = useContext(AuthContext)
   const [newUsername, setNewUsername] = useState(user?.username || '')
@@ -106,54 +115,66 @@ export default function Settings() {
           </div>
         </div>
 
+
         {/* Permissions Settings (For Non-Super Admins) */}
         {user?.role !== 'SUPER_ADMIN' && (
-          <div className="md:col-span-3 bg-white rounded-2xl shadow-sm border border-stone-200 p-6 flex flex-col md:flex-row gap-8">
-            <div className="md:w-1/3">
-              <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
-                <Shield size={20} className="text-emerald-600" /> My Access
+          <div className="md:col-span-3 mt-6">
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-stone-900 flex items-center gap-3">
+                <Shield size={28} className="text-primary" /> 
+                Access & Permissions
               </h2>
-              <p className="text-sm text-stone-500 mt-1 mb-6">Features and modules you are authorized to access.</p>
+              <p className="text-stone-500 mt-2">Discover the modules and features tailored for your role.</p>
             </div>
             
-            <div className="md:w-2/3">
-              <div className="bg-stone-50 rounded-xl border border-stone-200 overflow-hidden">
-                <table className="w-full text-left border-collapse">
-                  <thead className="bg-stone-100/50 border-b border-stone-200">
-                    <tr>
-                      <th className="px-5 py-3 text-xs font-semibold text-stone-500 uppercase tracking-wider">Module</th>
-                      <th className="px-5 py-3 text-xs font-semibold text-stone-500 uppercase tracking-wider text-right">Access Level</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100">
-                    {Object.entries(permissions || {})
-                      .filter(([_, level]) => level === 'USE' || level === 'READ_ONLY')
-                      .map(([page, level]) => (
-                        <tr key={page} className="hover:bg-white transition-colors">
-                          <td className="px-5 py-3 text-sm font-medium text-stone-900">{page}</td>
-                          <td className="px-5 py-3 text-right">
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border ${
-                              level === 'USE' 
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-blue-50 text-blue-700 border-blue-200'
-                            }`}>
-                              {level === 'USE' ? <Check size={14} /> : <Lock size={14} />}
-                              {level === 'USE' ? 'FULL ACCESS' : 'READ ONLY'}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    {Object.entries(permissions || {}).filter(([_, level]) => level === 'USE' || level === 'READ_ONLY').length === 0 && (
-                      <tr>
-                        <td colSpan="2" className="px-5 py-8 text-center text-sm text-stone-500">
-                          No specific permissions found.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+            {Object.keys(permissions || {}).filter(k => permissions[k] === 'USE' || permissions[k] === 'READ_ONLY').length === 0 ? (
+              <div className="bg-white rounded-2xl shadow-sm border border-stone-200 p-12 text-center flex flex-col items-center justify-center">
+                <div className="w-20 h-20 bg-stone-50 rounded-full flex items-center justify-center mb-6 border border-stone-100 shadow-inner">
+                  <Lock size={32} className="text-stone-300" />
+                </div>
+                <h3 className="text-xl font-bold text-stone-700">No Access Granted</h3>
+                <p className="text-stone-500 max-w-md mt-2">You currently don't have access to any specific modules. Please contact your system administrator for permissions.</p>
               </div>
-            </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Object.entries(permissions || {})
+                  .filter(([_, level]) => level === 'USE' || level === 'READ_ONLY')
+                  .map(([page, level]) => (
+                    <div 
+                      key={page} 
+                      className="group relative bg-white rounded-2xl p-6 shadow-sm border border-stone-200 hover:shadow-xl hover:-translate-y-1 hover:border-primary/40 transition-all duration-300 overflow-hidden flex flex-col min-h-[180px]"
+                    >
+                      {/* Decorative background glow */}
+                      <div className="absolute -right-12 -top-12 w-32 h-32 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-2xl group-hover:from-primary/20 transition-colors duration-500 pointer-events-none"></div>
+                      
+                      <div className="flex items-start justify-between mb-6 relative z-10">
+                        <div className="p-3 bg-stone-50 rounded-xl border border-stone-100 group-hover:scale-110 group-hover:bg-primary/5 group-hover:shadow-sm transition-all duration-300">
+                          {getIconForModule(page)}
+                        </div>
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase shadow-sm border ${
+                          level === 'USE' 
+                            ? 'bg-gradient-to-r from-emerald-50 to-emerald-100/50 text-emerald-700 border-emerald-200/60'
+                            : 'bg-gradient-to-r from-blue-50 to-blue-100/50 text-blue-700 border-blue-200/60'
+                        }`}>
+                          {level === 'USE' ? <Check size={12} className="text-emerald-600" /> : <Lock size={12} className="text-blue-600" />}
+                          {level === 'USE' ? 'FULL ACCESS' : 'READ ONLY'}
+                        </span>
+                      </div>
+                      
+                      <div className="mt-auto relative z-10">
+                        <h3 className="text-lg font-bold text-stone-900 group-hover:text-primary transition-colors capitalize tracking-tight">
+                          {page.replace(/_/g, ' ')}
+                        </h3>
+                        <p className="text-sm text-stone-500 mt-1.5 leading-snug">
+                          {level === 'USE' 
+                            ? 'You have full read and write privileges for this module.'
+                            : 'You can view data in this module but cannot make changes.'}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
           </div>
         )}
       </div>

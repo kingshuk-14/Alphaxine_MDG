@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
 import { materialAPI } from '../../utils/materialAPI'
 import { X, Check, AlertTriangle, Clock, Eye, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
+import { AuthContext } from '../../context/AuthContext'
+import AuditTrailTab from '../../components/workflow/AuditTrailTab'
 
 export default function MaterialChangeRequests() {
   const [requests, setRequests] = useState([])
@@ -8,11 +10,13 @@ export default function MaterialChangeRequests() {
   const [error, setError] = useState(null)
   const [selectedRequest, setSelectedRequest] = useState(null)
   const [showModal, setShowModal] = useState(false)
+  const [activeTab, setActiveTab] = useState('DETAILS')
+  const { user } = useContext(AuthContext)
 
   const loadRequests = async () => {
     try {
       setLoading(true)
-      const response = await materialAPI.getAllMaterialChangeRequests()
+      const response = await materialAPI.getMyChangeRequests(user?.username)
       if (response.success) {
         setRequests(response.data)
       } else {
@@ -27,43 +31,29 @@ export default function MaterialChangeRequests() {
   }
 
   useEffect(() => {
-    loadRequests()
-  }, [])
+    if (user?.username) {
+      loadRequests()
+    }
+  }, [user])
 
   const handleView = (request) => {
     setSelectedRequest(request)
+    setActiveTab('DETAILS')
     setShowModal(true)
   }
 
-  const handleApprove = async (requestId) => {
-    if (!confirm('Are you sure you want to approve this request?')) return
+  const syncToErp = async () => {
     try {
-      const response = await materialAPI.approveMaterialRequest(requestId)
-      if (response.success) {
-        alert('Request approved successfully')
-        setShowModal(false)
-        loadRequests()
-      }
-    } catch (err) {
-      alert('Error: ' + err.message)
+      setLoading(true);
+      const response = await materialAPI.api.post('/api/erp-sync/sync-materials');
+      alert(response.data.message || 'SAP Sync successful');
+      loadRequests();
+    } catch (error) {
+      alert(error.response?.data?.message || 'SAP Sync failed');
+    } finally {
+      setLoading(false);
     }
-  }
-
-  const handleReject = async (requestId) => {
-    const reason = prompt('Please enter rejection reason (optional):')
-    if (reason === null) return // Cancelled
-    
-    try {
-      const response = await materialAPI.rejectMaterialRequest(requestId)
-      if (response.success) {
-        alert('Request rejected successfully')
-        setShowModal(false)
-        loadRequests()
-      }
-    } catch (err) {
-      alert('Error: ' + err.message)
-    }
-  }
+  };
 
   const getStatusBadge = (status) => {
     const s = status?.toUpperCase() || 'SUBMITTED';
@@ -79,13 +69,21 @@ export default function MaterialChangeRequests() {
   return (
     <div className="p-8">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Material Change Requests</h1>
-        <button 
-          onClick={loadRequests}
-          className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition"
-        >
-          Refresh
-        </button>
+        <h1 className="text-3xl font-bold">My Material Change Requests</h1>
+        <div className="flex gap-3">
+          <button 
+            onClick={syncToErp}
+            className="px-4 py-2 bg-indigo-600 text-white rounded font-medium shadow hover:bg-indigo-700 transition"
+          >
+            Sync to SAP ECC
+          </button>
+          <button 
+            onClick={loadRequests}
+            className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition"
+          >
+            Refresh
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
@@ -127,24 +125,6 @@ export default function MaterialChangeRequests() {
                       >
                         <Eye size={18} />
                       </button>
-                      {request.status === 'SUBMITTED' && (
-                        <>
-                          <button
-                            onClick={() => handleApprove(request.requestId)}
-                            className="p-2 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition"
-                            title="Approve Request"
-                          >
-                            <CheckCircle size={18} />
-                          </button>
-                          <button
-                            onClick={() => handleReject(request.requestId)}
-                            className="p-2 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition"
-                            title="Reject Request"
-                          >
-                            <XCircle size={18} />
-                          </button>
-                        </>
-                      )}
                     </div>
                   </td>
                 </tr>
@@ -181,6 +161,23 @@ export default function MaterialChangeRequests() {
                   </button>
                 </div>
 
+                {/* Tabs Header */}
+                <div className="flex border-b border-gray-200 mb-6">
+                  <button 
+                    className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'DETAILS' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                    onClick={() => setActiveTab('DETAILS')}
+                  >
+                    Request Details
+                  </button>
+                  <button 
+                    className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'AUDIT' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                    onClick={() => setActiveTab('AUDIT')}
+                  >
+                    Audit Trail
+                  </button>
+                </div>
+
+                {activeTab === 'DETAILS' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   {/* Left Column: Core Info */}
                   <div className="space-y-6">
@@ -245,6 +242,9 @@ export default function MaterialChangeRequests() {
                     </section>
                   </div>
                 </div>
+                ) : (
+                  <AuditTrailTab requestId={selectedRequest.requestId} />
+                )}
               </div>
 
               {/* Modal Footer Actions */}
@@ -255,22 +255,6 @@ export default function MaterialChangeRequests() {
                 >
                   Close
                 </button>
-                {selectedRequest.status === 'SUBMITTED' && (
-                  <>
-                    <button
-                      onClick={() => handleReject(selectedRequest.requestId)}
-                      className="px-6 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition"
-                    >
-                      Reject Request
-                    </button>
-                    <button
-                      onClick={() => handleApprove(selectedRequest.requestId)}
-                      className="px-6 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition shadow-sm"
-                    >
-                      Approve & Create Master
-                    </button>
-                  </>
-                )}
               </div>
             </div>
           </div>

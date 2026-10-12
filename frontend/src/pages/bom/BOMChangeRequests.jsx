@@ -1,9 +1,19 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
 import { bomAPI } from '../../utils/bomAPI'
 import { Eye, CheckCircle, XCircle, Clock, AlertCircle, X } from 'lucide-react'
+import { AuthContext } from '../../context/AuthContext'
+import AuditTrailTab from '../../components/workflow/AuditTrailTab'
 
 // Modal Component for BOM Details
 const DetailModal = ({ isOpen, onClose, bom }) => {
+  const [activeTab, setActiveTab] = useState('DETAILS');
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab('DETAILS');
+    }
+  }, [isOpen]);
+
   if (!isOpen || !bom) return null
 
   return (
@@ -19,7 +29,25 @@ const DetailModal = ({ isOpen, onClose, bom }) => {
           </button>
         </div>
         
+        {/* Tabs Header */}
+        <div className="px-6 flex border-b border-gray-200 bg-gray-50">
+          <button 
+            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'DETAILS' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+            onClick={() => setActiveTab('DETAILS')}
+          >
+            Request Details
+          </button>
+          <button 
+            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'AUDIT' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+            onClick={() => setActiveTab('AUDIT')}
+          >
+            Audit Trail
+          </button>
+        </div>
+
         <div className="p-6 overflow-y-auto">
+          {activeTab === 'DETAILS' ? (
+            <>
           <div className="grid grid-cols-3 gap-6 mb-8">
             <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
               <span className="block text-xs font-semibold text-gray-400 uppercase mb-1">Status</span>
@@ -78,15 +106,6 @@ const DetailModal = ({ isOpen, onClose, bom }) => {
             <section>
               <div className="flex items-center justify-between mb-4 border-b pb-2">
                 <h4 className="text-sm font-bold text-gray-800 uppercase tracking-wider">Change Reason & Explanation</h4>
-                <a
-                  href={`/api/enhanced-upload/document-by-record/${bom.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-md text-xs font-bold transition-colors flex items-center gap-1"
-                >
-                  <Eye size={14} />
-                  View Uploaded PDF
-                </a>
               </div>
               <div className="bg-gray-50 p-4 rounded-lg">
                 <p className="text-sm text-gray-700 italic">"{bom.reason || 'No reason provided'}"</p>
@@ -155,6 +174,10 @@ const DetailModal = ({ isOpen, onClose, bom }) => {
               </div>
             </section>
           </div>
+          </>
+          ) : (
+            <AuditTrailTab requestId={bom.requestId} />
+          )}
         </div>
         
         <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 sticky bottom-0">
@@ -176,11 +199,12 @@ export default function BOMChangeRequests() {
   const [error, setError] = useState('')
   const [selectedBom, setSelectedBom] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const { user } = useContext(AuthContext)
 
   const fetchRequests = async () => {
     try {
       setLoading(true)
-      const res = await bomAPI.getBomList()
+      const res = await bomAPI.getMyChangeRequests(user?.username)
       if (res.success) {
         setRequests(res.data)
       }
@@ -192,8 +216,10 @@ export default function BOMChangeRequests() {
   }
 
   useEffect(() => {
-    fetchRequests()
-  }, [])
+    if (user?.username) {
+      fetchRequests()
+    }
+  }, [user])
 
   const handleStatusChange = async (id, status) => {
     try {
@@ -223,11 +249,11 @@ export default function BOMChangeRequests() {
   };
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">BOM Change Requests</h1>
-          <p className="text-gray-500">Track and manage all submitted Bill of Materials changes</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">My BOM Change Requests</h1>
+          <p className="text-gray-500">Track and manage your submitted Bill of Materials changes</p>
         </div>
         <button 
           onClick={fetchRequests}
@@ -246,18 +272,18 @@ export default function BOMChangeRequests() {
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 border-b border-gray-100">
-              <tr className="text-gray-400 text-xs font-bold uppercase tracking-wider">
-                <th className="px-6 py-4">Request ID</th>
-                <th className="px-6 py-4">Date & Time</th>
-                <th className="px-6 py-4">Requested By</th>
-                <th className="px-6 py-4">Type</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Actions</th>
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50/50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Request ID</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date & Time</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Requested By</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Type</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="bg-white divide-y divide-gray-100 text-sm">
               {loading ? (
                 <tr>
                   <td colSpan="6" className="px-6 py-12 text-center text-gray-400">Loading requests...</td>
@@ -268,14 +294,14 @@ export default function BOMChangeRequests() {
                 </tr>
               ) : (
                 requests.map((request) => (
-                  <tr key={request.id} className="hover:bg-gray-50 transition-colors group">
+                  <tr key={request.id} className="hover:bg-gray-50/50 transition group">
                     <td className="px-6 py-5">
                       <div className="text-sm font-bold text-gray-900 mb-0.5">{request.requestId}</div>
                       <div className="text-xs text-gray-400 font-medium truncate max-w-[150px]">{request.description}</div>
                     </td>
                     <td className="px-6 py-5">
                       <div className="text-sm font-semibold text-gray-800">
-                        {request.createdAt ? new Date(request.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : 'N/A'}
+                        {request.createdAt ? new Date(typeof request.createdAt === 'string' && !request.createdAt.includes('Z') && !request.createdAt.includes('+') ? request.createdAt + 'Z' : request.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : 'N/A'}
                       </div>
                       <div className="text-xs text-gray-500">IST</div>
                     </td>
@@ -299,24 +325,6 @@ export default function BOMChangeRequests() {
                         >
                           <Eye size={18} />
                         </button>
-                        {request.status === 'SUBMITTED' && (
-                          <>
-                            <button
-                              onClick={() => handleStatusChange(request.id, 'APPROVED')}
-                              className="p-2 bg-[#16a34a] text-white rounded-md hover:bg-[#15803d] transition"
-                              title="Approve Request"
-                            >
-                              <CheckCircle size={18} />
-                            </button>
-                            <button
-                              onClick={() => handleStatusChange(request.id, 'REJECTED')}
-                              className="p-2 bg-[#dc2626] text-white rounded-md hover:bg-[#b91c1c] transition"
-                              title="Reject Request"
-                            >
-                              <XCircle size={18} />
-                            </button>
-                          </>
-                        )}
                       </div>
                     </td>
                   </tr>

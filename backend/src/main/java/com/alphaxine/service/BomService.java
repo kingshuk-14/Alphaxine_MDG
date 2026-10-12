@@ -16,7 +16,7 @@ public interface BomService {
     BOMChangeRequestDTO updateStatusByRequestId(String requestId, String status);
     List<BOMChangeRequestDTO> getApprovedBoms();
     Map<String, Object> uploadBom(Map<String, Object> bomData);
-    Map<String, Object> getMyChangeRequests();
+    Map<String, Object> getMyChangeRequests(String username);
     
     // Dropdown data methods
     List<PartDTO> getAllParts();

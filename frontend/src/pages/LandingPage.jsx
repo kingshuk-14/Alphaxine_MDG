@@ -103,7 +103,7 @@ export default function LandingPage() {
       <section className="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 pt-24 pb-20 text-center">
         <FadeInSection>
           <div className="mb-8 mx-auto flex items-center justify-center transition-transform hover:scale-110 duration-300">
-            <img src="/alphaxine_logo.png" alt="Alphaxine Logo" className="h-20 object-contain drop-shadow-md" />
+            <img src="/alphaxine_logo.png" alt="Alphaxine Logo" className="h-40 object-contain drop-shadow-md" />
           </div>
         </FadeInSection>
         

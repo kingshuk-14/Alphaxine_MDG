@@ -85,6 +85,17 @@ export const materialAPI = {
     return response.json();
   },
 
+  // Get my material change requests
+  getMyChangeRequests: async (username) => {
+    const response = await fetch(`${BASE_URL}/my-change-requests?username=${encodeURIComponent(username)}`, { cache: 'no-store' });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch my material change requests');
+    }
+
+    return response.json();
+  },
+
   // Get material change request by ID
   getMaterialChangeRequest: async (requestId) => {
     const response = await fetch(`${BASE_URL}/change-request/${requestId}`);

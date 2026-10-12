@@ -46,11 +46,11 @@ export default function SyncVendor() {
     setLoading(true);
     setMessage('');
     try {
-      const response = await axios.post('/api/vendor/sync-to-erp');
-      setMessage(response.data.message || 'Sync successful');
+      const response = await axios.post('/api/erp-sync/sync-vendors');
+      setMessage(response.data.message || 'SAP Sync successful');
       fetchSyncStatus();
     } catch (error) {
-      setMessage(error.response?.data?.message || 'Sync failed');
+      setMessage(error.response?.data?.message || 'SAP Sync failed');
     } finally {
       setLoading(false);
     }
@@ -58,7 +58,10 @@ export default function SyncVendor() {
 
   return (
     <div className="p-8">
-      <h1 className="text-3xl font-bold mb-6">Sync Vendor List</h1>
+      <div>
+        <h1 className="text-3xl font-bold mb-1">Vendor List Synchronization</h1>
+        <p className="text-gray-500 mb-6">Synchronize changes with enterprise system</p>
+      </div>
       
       {isReadOnly && (
         <div className="mb-6 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg flex items-center gap-2 text-sm">
@@ -103,10 +106,10 @@ export default function SyncVendor() {
           <button 
             onClick={syncToErp} 
             disabled={loading || syncStatus.vendorPushPending === 0 || isReadOnly}
-            className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded disabled:opacity-50 disabled:bg-gray-400"
-            title={isReadOnly ? "You have read-only access" : ""}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded disabled:opacity-50 disabled:bg-gray-400"
+            title={isReadOnly ? "You have read-only access" : "Push vendors to SAP ECC"}
           >
-            {loading ? 'Syncing...' : 'Sync to ERP (Push)'}
+            {loading ? 'Syncing...' : 'Sync to SAP ECC (Push)'}
           </button>
         </div>
       </div>
@@ -130,7 +133,7 @@ export default function SyncVendor() {
                 {logs.map((log) => (
                   <tr key={log.id}>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(log.createdAt).toLocaleString()}
+                      {new Date(typeof log.createdAt === 'string' && !log.createdAt.includes('Z') && !log.createdAt.includes('+') ? log.createdAt + 'Z' : log.createdAt).toLocaleString()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${

@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS materials (
     material_type_id BIGINT,
     material_group_id BIGINT,
     unit_of_measure_id BIGINT,
+    sap_material_id VARCHAR(50),
+    last_sap_sync TIMESTAMP,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (material_type_id) REFERENCES material_types(id) ON DELETE SET NULL,
@@ -143,6 +145,8 @@ CREATE TABLE IF NOT EXISTS vendors (
     reason_for_change LONGTEXT,
     status VARCHAR(50) DEFAULT 'PENDING',
     submitted_by VARCHAR(100),
+    sap_vendor_id VARCHAR(50),
+    last_sap_sync TIMESTAMP,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -152,7 +156,9 @@ CREATE TABLE IF NOT EXISTS vendors (
     INDEX idx_vendor_number (vendor_number),
     INDEX idx_vendor_name (vendor_name),
     INDEX idx_status (status),
-    INDEX idx_is_active (is_active)
+    INDEX idx_is_active (is_active),
+    INDEX idx_vendor_submitted_by (submitted_by),
+    INDEX idx_vendor_updated_at (updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
@@ -199,7 +205,11 @@ CREATE TABLE IF NOT EXISTS bom_change_requests (
     FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE SET NULL,
     INDEX idx_request_id (request_id),
     INDEX idx_status (status),
-    INDEX idx_created_at (created_at)
+    INDEX idx_created_at (created_at),
+    INDEX idx_bcr_submitted_by (submitted_by),
+    INDEX idx_bcr_mat_stat (material_id, status),
+    INDEX idx_bcr_part_id (part_id),
+    INDEX idx_bcr_updated_at (updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
@@ -240,7 +250,10 @@ CREATE TABLE IF NOT EXISTS material_change_requests (
     FOREIGN KEY (unit_of_measure_id) REFERENCES unit_of_measure(id) ON DELETE SET NULL,
     INDEX idx_request_id (request_id),
     INDEX idx_status (status),
-    INDEX idx_created_at (created_at)
+    INDEX idx_created_at (created_at),
+    INDEX idx_mcr_submitted_by (submitted_by),
+    INDEX idx_mcr_material_id (material_id),
+    INDEX idx_mcr_updated_at (updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
@@ -375,4 +388,63 @@ CREATE TABLE IF NOT EXISTS user_page_permission (
     access_level VARCHAR(20) NOT NULL,
     FOREIGN KEY (user_id) REFERENCES app_user(id),
     UNIQUE KEY uk_user_page (user_id, page_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: audit_trails
+-- ============================================================
+CREATE TABLE IF NOT EXISTS audit_trails (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    request_id VARCHAR(255) NOT NULL,
+    request_type VARCHAR(50) NOT NULL,
+    current_stage VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_request_id (request_id),
+    INDEX idx_request_type (request_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: audit_trail_deltas
+-- ============================================================
+CREATE TABLE IF NOT EXISTS audit_trail_deltas (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    audit_trail_id BIGINT NOT NULL,
+    field_name VARCHAR(255) NOT NULL,
+    before_value LONGTEXT,
+    after_value LONGTEXT,
+    impact VARCHAR(255),
+    FOREIGN KEY (audit_trail_id) REFERENCES audit_trails(id) ON DELETE CASCADE,
+    INDEX idx_audit_trail_id (audit_trail_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: audit_trail_comments
+-- ============================================================
+CREATE TABLE IF NOT EXISTS audit_trail_comments (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    audit_trail_id BIGINT NOT NULL,
+    comment_text LONGTEXT NOT NULL,
+    author_name VARCHAR(100) NOT NULL,
+    author_initials VARCHAR(10),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    FOREIGN KEY (audit_trail_id) REFERENCES audit_trails(id) ON DELETE CASCADE,
+    INDEX idx_audit_trail_id (audit_trail_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table: erp_sync_log
+-- ============================================================
+CREATE TABLE IF NOT EXISTS erp_sync_log (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    entity_type VARCHAR(50) NOT NULL,
+    entity_id BIGINT NOT NULL,
+    sync_direction VARCHAR(20) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_erp_status (status),
+    INDEX idx_erp_entity_status_dir (entity_type, status, sync_direction),
+    INDEX idx_erp_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

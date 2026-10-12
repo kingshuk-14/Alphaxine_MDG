@@ -20,6 +20,12 @@ export const bomAPI = {
     return response.json()
   },
 
+  getMyChangeRequests: async (username) => {
+    const response = await fetch(`${API_BASE}/bom/my-change-requests?username=${encodeURIComponent(username)}`, { cache: 'no-store' })
+    if (!response.ok) throw new Error('Failed to fetch my BOM change requests')
+    return response.json()
+  },
+
   getApprovedBoms: async () => {
     const response = await fetch(`${API_BASE}/bom/approved`, { cache: 'no-store' })
     if (!response.ok) throw new Error('Failed to fetch approved BOMs')

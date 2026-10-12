@@ -18,7 +18,8 @@ public interface VendorService {
     List<Country> getCountries();
     List<Currency> getCurrencies();
     Map<String, Object> uploadVendor(Map<String, Object> vendorData);
-    List<Vendor> getMyChangeRequests();
+    List<Vendor> getMyChangeRequests(String username);
+    List<Vendor> getAllChangeRequests();
     List<ApprovedVendor> getApprovedVendors();
     List<Vendor> getVendorList();
     Vendor updateStatus(Long id, String status);

@@ -217,7 +217,7 @@ export default function ErpMonitor() {
               {syncLogs.length > 0 ? syncLogs.slice(0, 20).map((log) => (
                 <tr key={log.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {new Date(log.createdAt).toLocaleString()}
+                    {new Date(typeof log.createdAt === 'string' && !log.createdAt.includes('Z') && !log.createdAt.includes('+') ? log.createdAt + 'Z' : log.createdAt).toLocaleString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 font-medium">
                     {log.entityType}

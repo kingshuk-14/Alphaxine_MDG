@@ -244,11 +244,6 @@ export default function CreateBOM() {
   const isStep2Valid = true // Part/Usage/Material are helpful but not blocking
   const canSubmit = isStep1Valid
 
-  // ── Success Page ──
-  if (wizardStep === 4 && submittedData) {
-    return <SuccessPage bomData={submittedData} />
-  }
-
   // ── Loading State ──
   if (isLoadingSession) {
     return (
@@ -511,6 +506,13 @@ export default function CreateBOM() {
               </button>
             </div>
           </>
+        )}
+
+        {/* ═══ STAGE 4: Success Page ═══ */}
+        {wizardStep === 4 && submittedData && (
+          <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
+            <SuccessPage bomData={submittedData} />
+          </div>
         )}
       </div>
     </div>

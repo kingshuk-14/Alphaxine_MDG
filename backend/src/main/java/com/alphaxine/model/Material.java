@@ -44,6 +44,12 @@ public class Material {
     @Builder.Default
     private Boolean isActive = true;
 
+    @Column(name = "sap_material_id", length = 50)
+    private String sapMaterialId;
+
+    @Column(name = "last_sap_sync")
+    private LocalDateTime lastSapSync;
+
     @Column(nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

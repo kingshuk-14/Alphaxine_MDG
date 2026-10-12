@@ -35,6 +35,9 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
     @Autowired
     private com.alphaxine.service.DroolsRuleEngineService droolsRuleEngineService;
 
+    @Autowired
+    private com.alphaxine.service.AuditTrailService auditTrailService;
+
     @Override
     public MaterialChangeRequestDTO createMaterialChangeRequest(MaterialChangeRequestDTO dto) {
         // Generate unique request ID
@@ -70,6 +73,10 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
         droolsRuleEngineService.fireRulesForEntity(changeRequest);
 
         MaterialChangeRequest savedChangeRequest = materialChangeRequestRepository.save(changeRequest);
+        
+        // Log Audit Trail
+        auditTrailService.logStatusChange(savedChangeRequest.getRequestId(), "MATERIAL", "Draft", "SUBMITTED", null);
+
         return entityToDto(savedChangeRequest);
     }
 
@@ -88,6 +95,16 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
     @Override
     public List<MaterialChangeRequestDTO> getAllMaterialChangeRequests() {
         List<MaterialChangeRequest> changeRequests = materialChangeRequestRepository.findAll();
+        // Sort by createdAt descending
+        return changeRequests.stream()
+                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
+                .map(this::entityToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<MaterialChangeRequestDTO> getMyMaterialChangeRequests(String username) {
+        List<MaterialChangeRequest> changeRequests = materialChangeRequestRepository.findBySubmittedBy(username);
         // Sort by createdAt descending
         return changeRequests.stream()
                 .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
@@ -130,6 +147,11 @@ public class MaterialServiceImpl implements com.alphaxine.service.MaterialServic
         }
         
         MaterialChangeRequest saved = materialChangeRequestRepository.save(request);
+        
+        // Log Audit Trail
+        String stage = "APPROVED".equals(status) ? "ERP Sync" : "Governance";
+        auditTrailService.logStatusChange(saved.getRequestId(), "MATERIAL", stage, status, null);
+
         return entityToDto(saved);
     }
 

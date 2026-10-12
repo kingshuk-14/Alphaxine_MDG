@@ -42,8 +42,8 @@ public class BomController {
     }
 
     @GetMapping("/my-change-requests")
-    public ResponseEntity<Map<String, Object>> getMyChangeRequests() {
-        return ResponseEntity.ok(bomService.getMyChangeRequests());
+    public ResponseEntity<Map<String, Object>> getMyChangeRequests(@RequestParam String username) {
+        return ResponseEntity.ok(bomService.getMyChangeRequests(username));
     }
 
     @GetMapping("/list")
